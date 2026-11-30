@@ -194,6 +194,7 @@ _install_pacman_packages() {
         "ttf-jetbrains-mono-nerd"
 
         # Git
+        "act"
         "meld"
         "gitify"
         "git-lfs"
