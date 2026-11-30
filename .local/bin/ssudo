@@ -21,6 +21,8 @@ usage() {
 		                   the sudo invocation
 		  -n, --no-cache   neither read nor write the cached password (only matters
 		                   with SSUDO_CACHE=1)
+		  -r, --raw        show the output as is, without hiding secrets; only
+		                   accepted when the output goes to a terminal
 		      --forget     drop the cached password for HOST and exit
 		  -h, --help       show this help
 
@@ -40,6 +42,14 @@ usage() {
 
 		stdin is forwarded to COMMAND when it is not a terminal, so pipes into the
 		remote command work: \`cat dump.sql | ${0##*/} -s 'psql -U x db'\`.
+
+		COMMAND's output (stdout and stderr) goes through a filter that replaces
+		values that look like secrets with <redacted>: password/secret/token/API key
+		assignments in NAME=value and "name": "value" form, AWS access keys, private
+		key blocks, JWTs, Bearer tokens and passwords inside URLs. It is a list of
+		patterns, so it catches what looks like a secret, not everything. -r turns
+		it off, but only when the output is a terminal: a pipe or a file (an AI
+		agent reading the output, a log) always gets the filtered version.
 	EOF
 }
 
@@ -110,6 +120,19 @@ shell_quote() {
     printf "'%s'" "${1//\'/\'\\\'\'}"
 }
 
+# Replaces values that look like secrets with <redacted>, line by line and
+# unbuffered so long-running commands still stream. GNU sed (the I flag).
+redact() {
+    local names='passw(or)?d|passphrase|_pass|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|privkey|ed25519priv|app[_-]?key|license[_-]?key|encryption[_-]?key|signing[_-]?key|master[_-]?key|credential'
+    sed -u -E \
+        -e '/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/-----END [A-Z ]*PRIVATE KEY-----/c\<redacted private key>' \
+        -e "s/([A-Za-z0-9_.-]*($names)[A-Za-z0-9_.-]*[\"']?[[:space:]]*[:=][[:space:]]*[\"']?)[^\"'[:space:],}]+/\\1<redacted>/Ig" \
+        -e 's#(://[^:/@[:space:]]+:)[^@[:space:]]+@#\1<redacted>@#g' \
+        -e 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/<redacted>/g' \
+        -e 's/(Bearer[[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1<redacted>/Ig' \
+        -e 's/\b(AKIA|ASIA)[0-9A-Z]{16}\b/<redacted>/g'
+}
+
 # `sudo -k -S -- true` costs one round trip (cheap over the shared ControlMaster)
 # and tells a rejected password apart from a failing COMMAND, which a single
 # combined run cannot: both exit 1.
@@ -139,6 +162,7 @@ host=${SSUDO_HOST:-$default_host}
 shell_mode=0
 use_cache=1
 forget=0
+raw=0
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -167,6 +191,10 @@ while [[ $# -gt 0 ]]; do
         forget=1
         shift
         ;;
+    -r | --raw)
+        raw=1
+        shift
+        ;;
     --)
         shift
         break
@@ -183,6 +211,12 @@ if ((forget)); then
 fi
 
 [[ $# -gt 0 ]] || die "no command given; see ${0##*/} --help" 2
+
+# The unfiltered output is only for a person at a terminal. A pipe or a file
+# (an agent capturing the output, a log) never gets it, even when asked.
+if ((raw)) && [[ ! -t 1 ]]; then
+    die "--raw only works when the output goes to a terminal" 2
+fi
 
 # The multiplexing master is started detached, with its own stdio, because a
 # master spawned by ControlMaster=auto inherits this script's descriptors and
@@ -229,16 +263,30 @@ done
 
 [[ -n $password ]] || die "authentication failed on $host"
 
-status=0
+output_filter() {
+    if ((raw)); then
+        cat
+        return
+    fi
+    redact
+}
+
+feed_stdin() {
+    printf '%s\n' "$password"
+    [[ -t 0 ]] || cat
+}
+
+# stderr gets its own filter on fd 4, opened here and not inside the pipeline
+# so its pid stays in this shell: after closing fd 4 the script waits for it,
+# and its last lines are printed before the script exits.
+exec 4> >(output_filter >&2)
+stderr_filter=$!
+
 # SC2029: $remote_command is built here on purpose; it must expand client side.
 # shellcheck disable=SC2029
-if [[ -t 0 ]]; then
-    printf '%s\n' "$password" | ssh "${ssh_opts[@]}" "$host" "$remote_command" || status=$?
-else
-    {
-        printf '%s\n' "$password"
-        cat
-    } | ssh "${ssh_opts[@]}" "$host" "$remote_command" || status=$?
-fi
+feed_stdin | ssh "${ssh_opts[@]}" "$host" "$remote_command" 2>&4 | output_filter
+status=${PIPESTATUS[1]}
+exec 4>&-
+wait "$stderr_filter" 2>/dev/null || true
 
 exit "$status"

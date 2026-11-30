@@ -144,9 +144,15 @@ This is a deploy done from my machine, so everything that gates a deploy still a
    never copy (check the `COPY` lines and `.dockerignore`; say which files differ).
 2. Confirm the image really is that commit: its `org.opencontainers.image.revision` label must be
    the built SHA.
-3. **Record the destination tags' current digests to a file in the scratchpad** before
+3. **Destination tags = every tag CI would push for the target branch**, not just the branch-name
+   one: read all of the metadata-action `tags:` rules (`type=raw,value=latest,enable=...`,
+   `{{is_default_branch}}` → check `gh repo view --json defaultBranchRef`, `type=sha`, semver).
+   Then check which tag **each deploy target actually pulls** (e.g. Coolify's
+   `docker_registry_image_tag`, a compose file, a k8s manifest). A target on `latest` while you
+   only copied `master` gets redeployed with the old image and the deploy still says "finished".
+4. **Record the destination tags' current digests to a file in the scratchpad** before
    overwriting them. That file is the rollback.
-4. Copy the tag with `skopeo copy --all`, which keeps manifests and digests byte-identical
+5. Copy the tag with `skopeo copy --all`, which keeps manifests and digests byte-identical
    (`pull`/`tag`/`push` may recompress layers and change the digest). Without `skopeo` on the
    host, run it from a pinned container with podman's credentials:
    ```
@@ -156,8 +162,8 @@ This is a deploy done from my machine, so everything that gates a deploy still a
    ```
    Registry write access: for GHCR, `! gh auth refresh -h github.com -s write:packages` and then
    `! gh auth token | podman login ghcr.io -u <user> --password-stdin`.
-5. Verify every destination digest now equals its source digest.
-6. No matching image? Build and push locally only with my OK, and say clearly that this image was
+6. Verify every destination digest now equals its source digest.
+7. No matching image? Build and push locally only with my OK, and say clearly that this image was
    never tested anywhere.
 
 **Deploy calls (webhooks, platform APIs):**

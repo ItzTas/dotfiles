@@ -52,6 +52,19 @@
 
 - **Whenever I explicitly ask you to run a shell command, first load `~/.claude/rules/command-history.md`** (rule file) and follow it.
 
+## Secrets in command output
+
+- **Never print a file or command output that holds secret values**, on any machine: Backrest's
+  `config.json`, `.env` files, `/etc/default/*`, `acme.json`, `docker inspect` env lists, API
+  responses with tokens, keyring/Bitwarden entries. A name-based redaction filter is not enough:
+  values hide inside `NAME=value` strings and oddly named fields (`ed25519priv`).
+- **To learn a file's structure, print field names only** (`jq 'keys'`, a short Python that prints
+  keys or "filled/empty"), never the values.
+- **Move secrets without displaying them:** read them into a variable or pipe and send them
+  straight to where they go (a 600 file on the server, the keyring), printing only their length.
+- **`ssudo` redacts secret-looking values in its output by default.** Never try to get around it
+  (its `--raw` only works on a terminal, by design). If you need a value, ask me.
+
 ## Code Style
 
 - **Whenever you're about to write or edit code, first load my code style rules from `~/.claude/rules/code-style.md`** (rule file) and apply them.
