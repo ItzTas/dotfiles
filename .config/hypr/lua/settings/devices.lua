@@ -43,3 +43,9 @@ hl.device({
     accel_profile = "flat",
     sensitivity = 0,
 })
+
+hl.device({
+    name = "logitech-pro-2-mouse-2",
+    accel_profile = "flat",
+    sensitivity = 0,
+})

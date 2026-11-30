@@ -1,17 +1,9 @@
 {
     "protocol": "protun-smart",
     "killswitch": 0,
-    "custom_dns": {
-        "enabled": true,
-        "ip_list": [
-            {
-                "ip": "192.168.100.10",
-                "enabled": true
-            }
-        ]
-    },
     "ipv6": false,
     "anonymous_crash_reports": false,
+    "telemetry": false,
     "features": {
         "netshield": 0,
         "moderate_nat": false,
@@ -22,7 +14,6 @@
             "mode": "exclude",
             "config_by_mode": {
                 "exclude": {
-                    "mode": "exclude",
                     "app_paths": [
                         "/usr/bin/steam",
                         "/opt/Bruno/bruno",
@@ -45,15 +36,28 @@
                         "/usr/bin/steam",
                         "/usr/bin/vesktop"
                     ],
-                    "ip_ranges": []
+                    "ip_ranges": [],
+                    "mode": "exclude"
                 },
                 "include": {
-                    "mode": "include",
                     "app_paths": [],
-                    "ip_ranges": []
+                    "ip_ranges": [],
+                    "mode": "include"
                 }
             }
         }
     },
-    "telemetry": false
+    "custom_dns": {
+        "enabled": true,
+        "ip_list": [
+            {
+                "ip": "192.168.100.10",
+                "enabled": true
+            },
+            {
+                "ip": "100.114.203.84",
+                "enabled": true
+            }
+        ]
+    }
 }
