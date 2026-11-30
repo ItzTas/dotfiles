@@ -1,7 +1,7 @@
 ---
 name: ci-local
-description: Run this repo's GitHub Actions workflows locally with act (no GitHub minutes spent), skipping jobs with outside side effects, and explain any failure; --fix applies the fix and re-runs
-argument-hint: [event] [-j job] [-W workflow] [--matrix k:v] [--all] [--fix]
+description: Run this repo's GitHub Actions workflows locally with act (no GitHub minutes spent), skipping jobs with outside side effects, and explain any failure; --fix applies the fix and re-runs; --stand-in does the publish/deploy jobs by hand when GitHub can't run them (Actions minutes or spending limit exhausted)
+argument-hint: [event] [-j job] [-W workflow] [--matrix k:v] [--all] [--fix] [--stand-in]
 allowed-tools: Bash(act*), Bash(docker info*), Bash(podman*), Bash(git*), Bash(gh auth token), Read, Edit, Glob, Grep
 ---
 
@@ -17,6 +17,8 @@ Argument (`$ARGUMENTS`), all optional and combinable:
 - **`--all`** → also run jobs I classified as *unsafe* (step 2), still after confirming with me.
 - **`--fix`** (= `-fix` = `-f` = bare `fix`) → after a real failure, fix it locally and re-run the
   failing job until green. Never commits or pushes.
+- **`--stand-in`** → GitHub won't run the workflow (minutes or spending limit exhausted) and I need
+  what its **unsafe** jobs do (publish images, deploy). Do those by hand, following step 7.
 
 Separately, I may include **other requests** in the same message; do those first, then run.
 
@@ -28,6 +30,12 @@ Separately, I may include **other requests** in the same message; do those first
   podman shim and `DOCKER_HOST` points at the rootless podman socket; `act` picks that up on its
   own). If it fails, tell me `systemctl --user start podman.socket` and stop.
 - Must be inside a git repo that has `.github/workflows/`. Otherwise stop and say so.
+- Check whether GitHub can run Actions at all: `gh run list --limit 5`. A recent run that failed
+  with no steps executed, whose job annotation (`gh api
+  repos/<owner>/<repo>/check-runs/<job id>/annotations`) says "The job was not started because
+  recent account payments have failed or your spending limit needs to be increased", means a push
+  or merge won't build or deploy anything. Tell me, and point to `--stand-in` if I'm about to
+  merge or release. `act` itself doesn't need GitHub, so steps 1-6 still work.
 
 ## 1. See what the event would trigger
 
@@ -48,7 +56,7 @@ branch and diff yourself. Then **read each listed job in its workflow file** and
 | Class | Rule | What happens |
 |---|---|---|
 | **run** | Linux runner, no side effects outside the container | Runs. |
-| **unsafe** | Touches the outside world: deploy, publish, release, push images/tags/commits, ssh/scp/rsync to servers, `environment:` set (usually prod/staging), cloud CLIs with real credentials, notifications to Slack/email, `gh release`/`npm publish`/`docker push`/`cargo publish`/`twine upload` and the like | **Skipped.** Only with `--all` **and** my explicit OK for that specific job in this conversation. |
+| **unsafe** | Touches the outside world: deploy, publish, release, push images/tags/commits, ssh/scp/rsync to servers, `environment:` set (usually prod/staging), cloud CLIs with real credentials, notifications to Slack/email, `gh release`/`npm publish`/`docker push`/`cargo publish`/`twine upload` and the like | **Skipped.** Only with `--all` **and** my explicit OK for that specific job in this conversation. With `--stand-in`, replaced by the host-side steps of step 7, never run inside `act`. |
 | **can't** | `runs-on` is `macos-*` / `windows-*`, or a self-hosted label I have no image for | Skipped, reported as "only runs on GitHub". **Never** map these to `-self-hosted`: that runs the steps straight on my host. |
 | **needs input** | References secrets other than `GITHUB_TOKEN`, or vars | Ask me for the values (step 3), or skip if I decline. |
 
@@ -115,3 +123,60 @@ likely to be green on GitHub, counting what couldn't be run locally.
 Only for **real** failures: fix the code, then re-run **that job** (same matrix combination) with
 the same command until it passes. Don't commit or push; mention `/commit` or `/pr` as the next
 step. For act/local artifacts, don't change the project: report them and stop.
+
+## 7. `--stand-in`: do the unsafe jobs by hand when GitHub can't
+
+This is a deploy done from my machine, so everything that gates a deploy still applies.
+
+**Gates, before anything is published:**
+- The repo's own rules for merge/deploy (`CLAUDE.md` questions, PR checklists, "never push to the
+  production branch") apply exactly as if CI ran it. The merge still goes through a PR; the PR
+  checklist boxes are mine to tick.
+- My explicit OK for the stand-in as a whole, then I see each step's commands before they run.
+- Read the unsafe jobs in the workflow and list what each one produces (image + tag, release,
+  webhook/API call + target) and which secrets it uses. That list is the plan; show it as a table.
+
+**Images: promote what CI already built, rebuild only as a last resort.**
+1. Find an image CI built from the same code. The workflow's tag scheme (e.g.
+   `docker/metadata-action` `type=ref,event=branch`) tells which tag the source branch got. The
+   code matches when the target commit's tree equals the built commit's tree:
+   `git diff --stat <built-sha> <target-ref>` is empty, or only touches files the Dockerfiles
+   never copy (check the `COPY` lines and `.dockerignore`; say which files differ).
+2. Confirm the image really is that commit: its `org.opencontainers.image.revision` label must be
+   the built SHA.
+3. **Record the destination tags' current digests to a file in the scratchpad** before
+   overwriting them. That file is the rollback.
+4. Copy the tag with `skopeo copy --all`, which keeps manifests and digests byte-identical
+   (`pull`/`tag`/`push` may recompress layers and change the digest). Without `skopeo` on the
+   host, run it from a pinned container with podman's credentials:
+   ```
+   podman run --rm -v "$XDG_RUNTIME_DIR/containers/auth.json:/auth.json:ro,Z" \
+     quay.io/skopeo/stable:<pinned version> copy --all --authfile /auth.json \
+     docker://<image>:<src tag> docker://<image>:<dst tag>
+   ```
+   Registry write access: for GHCR, `! gh auth refresh -h github.com -s write:packages` and then
+   `! gh auth token | podman login ghcr.io -u <user> --password-stdin`.
+5. Verify every destination digest now equals its source digest.
+6. No matching image? Build and push locally only with my OK, and say clearly that this image was
+   never tested anywhere.
+
+**Deploy calls (webhooks, platform APIs):**
+- Take the URL, method and payload from the workflow step itself; don't invent another API.
+- **Secrets never go through the chat** (not pasted, not in a `!` command line). Read them from the
+  keyring (`secret-tool lookup <attr> <value> ...`); if one is missing, give me the exact
+  `! secret-tool store --label=... <attr> <value> ...` to run (it prompts for the value). Print
+  only status codes, never headers or tokens.
+- If the public host sits behind an access proxy (e.g. Cloudflare Access answers 302 to a login
+  page), check for a VPN or internal route before asking for proxy credentials: `ip -brief addr`,
+  `ip route`, then probe the service's health endpoint on the internal address.
+- Read-only MCP or API tokens can't deploy; check what the token can do before planning around it.
+
+**Watch and verify:**
+- Poll the deploy target in the background until nothing is in progress, then check each target's
+  final status one by one, and that the service actually restarted (start time in its logs) and
+  isn't listed as unhealthy. A deploy that finishes suspiciously fast gets this check first.
+
+**Report:** a table per stand-in step (what, target, result), the path of the rollback file, and
+the rollback recipe: copy each recorded digest back to the destination tag
+(`skopeo copy --all docker://<image>@<old digest> docker://<image>:<dst tag>`), then redeploy that
+target.
