@@ -16,27 +16,33 @@ focused_monitor() {
 }
 
 record_gpu() {
-	local monitor="$1"
+	local capture="$1"
 	local output="$2"
 
-	command -v gpu-screen-recorder >/dev/null 2>&1 || return 1
-
-	gpu-screen-recorder -w "$monitor" -c mp4 -f 60 -a default_output -o "$output" && return 0
+	gpu-screen-recorder -w "$capture" -c mp4 -f 60 -a "default_output|default_input" -ac aac -fallback-cpu-encoding yes -o "$output" && return 0
 
 	[[ -s "$output" ]]
 }
 
-record_wf() {
+record() {
 	local monitor="$1"
 	local output="$2"
 
-	wf-recorder -o "$monitor" -f "$output"
+	record_gpu "$monitor" "$output" && return 0
+	rm -f "$output"
+
+	dunstify -a "sys_recording" -u critical "Recording through the portal" "Direct capture failed. Pick the screen to record in the portal dialog."
+	record_gpu portal "$output"
 }
 
-if pidof -q gpu-screen-recorder || pidof -q wf-recorder; then
+if pidof -q gpu-screen-recorder; then
 	killall -q -s INT gpu-screen-recorder
-	killall -q -s INT wf-recorder
 	exit 0
+fi
+
+if ! command -v gpu-screen-recorder >/dev/null 2>&1; then
+	dunstify -a "sys_recording" "Error" "gpu-screen-recorder is not installed"
+	exit 1
 fi
 
 monitor=$(focused_monitor)
@@ -53,13 +59,10 @@ basename=$(basename "$filename")
 
 notify-send -a "sys_recording" "Recording Started" "Recording $monitor to $filename" || exit 1
 
-if ! record_gpu "$monitor" "$filename"; then
+if ! record "$monitor" "$filename"; then
 	rm -f "$filename"
-
-	if ! record_wf "$monitor" "$filename"; then
-		dunstify -a "sys_recording" "Error" "Failed to start recording on $monitor"
-		exit 1
-	fi
+	dunstify -a "sys_recording" "Error" "Failed to record $monitor"
+	exit 1
 fi
 
 tmpdir=$(mktemp -d)

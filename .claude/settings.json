@@ -14,7 +14,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "opus",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -104,7 +104,7 @@
     "pstack@cursor-plugins": true,
     "superpowers@claude-plugins-official": true,
     "taste-skill@taste-skill": true,
-    "analysis-check@my-plugins": true,
+    "analysis-check@my-plugins": false,
     "poka-yoke@poka-yoke": true,
     "42crunch-api-security-testing@claude-plugins-official": false
   },

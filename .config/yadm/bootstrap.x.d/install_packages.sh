@@ -224,7 +224,7 @@ _install_pacman_packages() {
         # Capture
         "flameshot-git"
         "slurp"
-        "wf-recorder"
+        "gpu-screen-recorder"
         "grim"
 
         # Clipboard
