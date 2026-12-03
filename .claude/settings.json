@@ -106,7 +106,8 @@
     "taste-skill@taste-skill": true,
     "analysis-check@my-plugins": false,
     "poka-yoke@poka-yoke": true,
-    "42crunch-api-security-testing@claude-plugins-official": false
+    "42crunch-api-security-testing@claude-plugins-official": false,
+    "transferegov@transferegov": true
   },
   "extraKnownMarketplaces": {
     "humanizer": {
@@ -156,6 +157,12 @@
         "source": "github",
         "repo": "rainmanjam/poka-yoke"
       }
+    },
+    "transferegov": {
+      "source": {
+        "source": "github",
+        "repo": "ItzTas/transferegov-skills"
+      }
     }
   },
   "outputStyle": "ADHD",
@@ -179,6 +186,7 @@
   },
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
+  "skipWorkflowUsageWarning": true,
   "claudeMdExcludes": [
     "/home/talinux/.claude/rules/*.md"
   ],

@@ -57,7 +57,7 @@ mkdir -p "$dir"
 filename="$dir/recording_$(date '+%Y-%m-%d_%H-%M-%S').mp4"
 basename=$(basename "$filename")
 
-notify-send -a "sys_recording" "Recording Started" "Recording $monitor to $filename" || exit 1
+notify-send -a "sys_recording" "Recording Started" "Recording $monitor to $filename"
 
 if ! record "$monitor" "$filename"; then
 	rm -f "$filename"
@@ -68,10 +68,8 @@ fi
 tmpdir=$(mktemp -d)
 thumbnail="$tmpdir/thumbnail.png"
 
-if ! ffmpeg -y -i "$filename" -vframes 1 "$thumbnail"; then
-	dunstify -a "sys_recording" "Error" "Failed to generate thumbnail"
-	rm -rf "$tmpdir"
-	exit 1
+if ! ffmpeg -v error -y -i "$filename" -vframes 1 "$thumbnail"; then
+	thumbnail="/usr/share/icons/Adwaita/scalable/mimetypes/video-x-generic.svg"
 fi
 
 open_on "sys_recording" "$thumbnail" "Recording Finished" "The recording has been saved as $basename" "$filename"
