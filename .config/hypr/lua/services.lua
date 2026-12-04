@@ -70,6 +70,7 @@ on("hyprland.start", function()
 
     -- Others
     exec("killall dunst; sleep 30 && killall dunst; sleep 120 && killall dunst ")
+    exec("systemctl --user mask dunst.service; killall -q dunst")
 
     if gpu.is_nvidia() then
         exec("nvibrant 0 0 0 0 500")
