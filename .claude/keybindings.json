@@ -16,7 +16,8 @@
         "up": "history:previous",
         "down": "history:next",
         "escape": "chat:cancel",
-        "ctrl+x u": "chat:undo"
+        "ctrl+x u": "chat:undo",
+        "ctrl+x m": "chat:modelPicker"
       }
     },
     {
