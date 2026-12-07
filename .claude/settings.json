@@ -107,7 +107,8 @@
     "analysis-check@my-plugins": false,
     "poka-yoke@poka-yoke": true,
     "42crunch-api-security-testing@claude-plugins-official": false,
-    "transferegov@transferegov": true
+    "transferegov@transferegov": true,
+    "sei@sei": true
   },
   "extraKnownMarketplaces": {
     "humanizer": {
@@ -162,6 +163,12 @@
       "source": {
         "source": "github",
         "repo": "ItzTas/transferegov-skills"
+      }
+    },
+    "sei": {
+      "source": {
+        "source": "github",
+        "repo": "ItzTas/sei-skills"
       }
     }
   },
