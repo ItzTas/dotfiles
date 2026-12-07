@@ -8,7 +8,7 @@ version = 3
         background = ''
         foreground = '#45F1C2'
         style      = 'plain'
-        template   = ' {{ .UserName }}{{ if .SSHSession }}@{{ .HostName }}{{ end }} on'
+        template   = '{{ if .SSHSession }}{{ else }}{{ end }} {{ .UserName }}{{ if .SSHSession }}@{{ .HostName }}{{ end }} on'
         type       = 'session'
 
     [[blocks.segments]]

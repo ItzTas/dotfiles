@@ -13,7 +13,7 @@ enable_cursor_positioning = true
   alignment = 'left'
 
   [[blocks.segments]]
-    template = ' {{ .UserName }}{{ if .SSHSession }}@{{ .HostName }}{{ end }} on'
+    template = '{{ if .SSHSession }}{{ else }}{{ end }} {{ .UserName }}{{ if .SSHSession }}@{{ .HostName }}{{ end }} on'
     foreground = '#B4BEFE'
     type = 'session'
     style = 'plain'

@@ -2,20 +2,21 @@
 
 set -euo pipefail
 
-readonly default_host=seconv-srv
 readonly default_ttl=900
 readonly max_attempts=3
 
 usage() {
     cat <<-EOF
-		Usage: ${0##*/} [-H HOST] [-s] [-n] COMMAND...
-		       ${0##*/} [-H HOST] --forget
+		Usage: ${0##*/} [-s] [-n] [-r] HOST COMMAND...
+		       ${0##*/} --forget HOST
 
 		Runs COMMAND under sudo on a remote host over SSH. The password is typed into a
 		graphical prompt on this machine and fed to sudo through the SSH connection's
 		stdin, so no TTY is needed and the password is never stored on disk.
 
-		  -H, --host HOST  host to connect to (default: \$SSUDO_HOST, else $default_host)
+		HOST is the SSH host to connect to, as given to ssh. Options may come before
+		or after it.
+
 		  -s, --shell      run COMMAND as a shell command line, so \`;\`, \`|\`, \`&&\`,
 		                   redirections and loops stay under sudo instead of splitting
 		                   the sudo invocation
@@ -158,7 +159,7 @@ validate_password() {
     die "cannot reach sudo on $host" "$status"
 }
 
-host=${SSUDO_HOST:-$default_host}
+host=
 shell_mode=0
 use_cache=1
 forget=0
@@ -169,15 +170,6 @@ while [[ $# -gt 0 ]]; do
     -h | --help)
         usage
         exit 0
-        ;;
-    -H | --host)
-        [[ $# -ge 2 ]] || die "--host needs a value" 2
-        host=$2
-        shift 2
-        ;;
-    --host=*)
-        host=${1#--host=}
-        shift
         ;;
     -s | --shell)
         shell_mode=1
@@ -197,13 +189,20 @@ while [[ $# -gt 0 ]]; do
         ;;
     --)
         shift
+        [[ -n $host ]] && break
+        host=${1-}
+        shift || true
         break
         ;;
     *)
-        break
+        [[ -n $host ]] && break
+        host=$1
+        shift
         ;;
     esac
 done
+
+[[ -n $host ]] || die "no host given; see ${0##*/} --help" 2
 
 if ((forget)); then
     cache_clear "$host"
