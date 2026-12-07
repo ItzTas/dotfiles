@@ -1,4 +1,5 @@
-function claude --wraps claude    set -l parts (basename $PWD)
+function claude --wraps claude
+    set -l parts (basename $PWD)
     if set -q TMUX_PANE
         set -a parts (tmux display-message -p -t $TMUX_PANE '#I')
     end
