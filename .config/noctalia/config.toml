@@ -337,7 +337,7 @@ enabled = true
 [idle.behavior.suspend]
 action  = "suspend"
 timeout = 2200                                     # idle.suspendTimeout
-enabled = true
+enabled = false                                    # disabled: resume from suspend breaks the NVIDIA display
 
 # ── Teclas de navegação interna (general.keybinds) ────────────────────────────
 
