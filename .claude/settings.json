@@ -175,7 +175,7 @@
       "effortLevel": "low"
     },
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "low"
@@ -191,6 +191,7 @@
     "/home/talinux/.claude/rules/*.md"
   ],
   "editorMode": "vim",
+  "remoteControlAtStartup": true,
   "autoMode": {
     "environment": [
       "### Org-wide",
