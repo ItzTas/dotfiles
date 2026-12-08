@@ -249,6 +249,7 @@ _install_pacman_packages() {
         # Terminal session management
         "tmux"
         "sesh-bin"
+        "television"
 
         # Sound
         "easyeffects"

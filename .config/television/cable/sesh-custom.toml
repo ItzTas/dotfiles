@@ -1,0 +1,63 @@
+[metadata]
+name = "sesh-custom"
+description = "sesh with the same keybindings as ~/.config/sesh/scripts/tmux/find.sh"
+requirements = ["sesh", "fd"]
+
+[source]
+command = "sesh list --icons"
+ansi = true
+frecency = false
+no_sort = true
+output = "{strip_ansi|split: :1..|join: }"
+
+[preview]
+command = "sesh preview '{strip_ansi|split: :1..|join: }'"
+
+[keybindings]
+enter = "actions:connect"
+ctrl-y = "actions:connect"
+tab = "select_next_entry"
+backtab = "select_prev_entry"
+shift-up = "scroll_preview_up"
+shift-down = "scroll_preview_down"
+ctrl-a = "actions:all"
+ctrl-t = "actions:tmux"
+ctrl-g = "actions:configs"
+ctrl-x = "actions:zoxide"
+ctrl-f = "actions:find"
+ctrl-d = ["actions:kill", "reload_source"]
+
+[actions.connect]
+description = "Connect to the selected session"
+command = "sesh connect '{strip_ansi|split: :1..|join: }'"
+mode = "execute"
+
+[actions.kill]
+description = "Kill the selected tmux session (never 'default')"
+command = "bash ~/.config/sesh/scripts/kill_safe.sh '{strip_ansi|split: :1..|join: }'"
+mode = "fork"
+
+[actions.all]
+description = "List everything"
+command = '''tv sesh-custom --input-header "⚡ all"'''
+mode = "execute"
+
+[actions.tmux]
+description = "List tmux sessions"
+command = '''tv sesh-custom --source-command "sesh list -t --icons" --input-header "🪟 tmux"'''
+mode = "execute"
+
+[actions.configs]
+description = "List sessions from sesh.toml"
+command = '''tv sesh-custom --source-command "sesh list -c --icons" --input-header "⚙️ configs"'''
+mode = "execute"
+
+[actions.zoxide]
+description = "List zoxide directories"
+command = '''tv sesh-custom --source-command "sesh list -z --icons" --input-header "📁 zoxide"'''
+mode = "execute"
+
+[actions.find]
+description = "Find directories with fd_mixed.sh"
+command = '''tv sesh-custom --source-command "bash ~/.config/sesh/scripts/tmux/fd_mixed.sh | sed 's/^/🔎 /'" --input-header "🔎 find"'''
+mode = "execute"
