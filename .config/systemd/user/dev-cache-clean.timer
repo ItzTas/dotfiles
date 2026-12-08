@@ -1,0 +1,9 @@
+[Unit]
+Description=Monthly cleanup of the npm, Yarn and uv download caches
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Remove Podman images not used by any container
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman image prune --all --force
