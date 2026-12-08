@@ -4,7 +4,13 @@ description = "sesh with the same keybindings as ~/.config/sesh/scripts/tmux/fin
 requirements = ["sesh", "fd"]
 
 [source]
-command = "sesh list --icons"
+command = [
+  { name = "All", run = "sesh list --icons" },
+  { name = "Tmux", run = "sesh list -t --icons" },
+  { name = "Configs", run = "sesh list -c --icons" },
+  { name = "Zoxide", run = "sesh list -z --icons" },
+  { name = "Find", run = "bash ~/.config/sesh/scripts/tmux/fd_mixed.sh | sed 's/^/🔎 /'" },
+]
 ansi = true
 frecency = false
 no_sort = true
@@ -17,7 +23,7 @@ command = "sesh preview '{strip_ansi|split: :1..|join: }'"
 position = "bottom"
 
 [ui.preview_panel]
-footer = "^a all  ^t tmux  ^g configs  ^x zoxide  ^d kill  ^f find  ^y accept"
+footer = "^s next  ^a all  ^t tmux  ^g configs  ^x zoxide  ^f find  ^d kill  ^y accept"
 
 [keybindings]
 enter = "actions:connect"
@@ -26,6 +32,7 @@ backtab = "select_prev_entry"
 tab = "select_next_entry"
 shift-up = "scroll_preview_up"
 shift-down = "scroll_preview_down"
+ctrl-s = "cycle_sources"
 ctrl-a = "actions:all"
 ctrl-t = "actions:tmux"
 ctrl-g = "actions:configs"
