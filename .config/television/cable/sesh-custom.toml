@@ -13,6 +13,9 @@ output = "{strip_ansi|split: :1..|join: }"
 [preview]
 command = "sesh preview '{strip_ansi|split: :1..|join: }'"
 
+[ui.preview_panel]
+footer = "^a all  ^t tmux  ^g configs  ^x zoxide  ^d kill  ^f find  ^y accept"
+
 [keybindings]
 enter = "actions:connect"
 ctrl-y = "actions:connect"
