@@ -13,14 +13,17 @@ output = "{strip_ansi|split: :1..|join: }"
 [preview]
 command = "sesh preview '{strip_ansi|split: :1..|join: }'"
 
+[ui.input_bar]
+position = "bottom"
+
 [ui.preview_panel]
 footer = "^a all  ^t tmux  ^g configs  ^x zoxide  ^d kill  ^f find  ^y accept"
 
 [keybindings]
 enter = "actions:connect"
 ctrl-y = "actions:connect"
-tab = "select_next_entry"
 backtab = "select_prev_entry"
+tab = "select_next_entry"
 shift-up = "scroll_preview_up"
 shift-down = "scroll_preview_down"
 ctrl-a = "actions:all"
