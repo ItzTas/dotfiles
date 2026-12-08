@@ -48,7 +48,9 @@ on("hyprland.start", function()
     exec("systemctl --user start go-cache-clean.timer")
     exec("systemctl --user start cargo-sweep.timer")
     exec("systemctl --user start podman-image-prune.timer")
-    exec("systemctl --user start dev-cache-clean.timer")
+    exec("systemctl --user start npm-cache-clean.timer")
+    exec("systemctl --user start yarn-cache-clean.timer")
+    exec("systemctl --user start uv-cache-clean.timer")
 
     -- Audio
     exec("systemctl --user start pipewire")

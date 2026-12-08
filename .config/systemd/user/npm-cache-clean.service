@@ -1,0 +1,6 @@
+[Unit]
+Description=Clean the npm cache
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rm -rf %h/.npm/_cacache %h/.npm/_npx

@@ -1,8 +1,6 @@
 [Unit]
-Description=Clean the npm, Yarn and uv download caches
+Description=Clean the Yarn cache
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/rm -rf %h/.npm/_cacache %h/.npm/_npx
 ExecStart=/usr/bin/rm -rf %h/.local/share/yarn/berry/cache %h/.local/share/yarn/berry/index %h/.local/share/yarn/berry/metadata %h/.local/share/yarn/berry/store
-ExecStart=/usr/bin/rm -rf %h/.cache/uv

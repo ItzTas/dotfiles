@@ -1,0 +1,6 @@
+[Unit]
+Description=Clean the uv cache
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rm -rf %h/.cache/uv

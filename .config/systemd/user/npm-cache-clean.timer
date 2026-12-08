@@ -1,5 +1,5 @@
 [Unit]
-Description=Monthly cleanup of the npm, Yarn and uv download caches
+Description=Monthly cleanup of the npm cache
 
 [Timer]
 OnCalendar=monthly
