@@ -23,7 +23,7 @@ on("hyprland.start", function()
         "dbus-update-activation-environment --systemd HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY XDG_CURRENT_DESKTOP && "
         .. "systemctl --user restart selflowd.service"
     )
-    exec("hypridle")
+    -- exec("hypridle")
 
     -- Desktop services
     exec("rm -f $XDG_RUNTIME_DIR/ssh-agent.socket; ssh-agent -a $XDG_RUNTIME_DIR/ssh-agent.socket")
