@@ -14,6 +14,7 @@ _find() {
 			--bind 'ctrl-f:change-prompt(🔎  )+reload(bash ~/.config/sesh/scripts/tmux/fd_mixed.sh)' \
 			--bind 'ctrl-d:execute(bash ~/.config/sesh/scripts/kill_safe.sh {2..})+change-prompt(⚡  )+reload(sesh list --icons)' \
 			--bind 'shift-up:preview-up,shift-down:preview-down' \
+			--bind 'ctrl-left:backward-word,ctrl-right:forward-word' \
 			--bind 'ctrl-y:accept' \
 			--preview-window 'right:50%' \
 			--preview 'sesh preview {}'
