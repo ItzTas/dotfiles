@@ -15,6 +15,8 @@ init() {
   C_FLOW=$'\033[38;5;44m'
   C_ADVISE=$'\033[38;5;213m'
   C_AGENT=$'\033[38;5;245m'
+  C_AUTONOMY=$'\033[38;5;77m'
+  C_AUTONOMY_ULTRA=$'\033[38;5;203m'
 }
 
 read_input() {
@@ -145,6 +147,26 @@ advise_badge() {
   printf '%s[ADVISE]%s' "$C_ADVISE" "$C_RESET"
 }
 
+autonomy_badge() {
+  [ -n "$1" ] || return 0
+  jq -e '.enabledPlugins["autonomy@autonomy"] == true' "$CONFIG_DIR/settings.json" >/dev/null 2>&1 || return 0
+  local level color=$C_AUTONOMY
+  level=$(autonomy_level "$CONFIG_DIR/autonomy/sessions/$1")
+  [ -n "$level" ] || level=$(autonomy_level "$CONFIG_DIR/autonomy/global")
+  level=${level:-off}
+  [ "$level" = "off" ] && return 0
+  [ "$level" = "ultra" ] && color=$C_AUTONOMY_ULTRA
+  printf '%s[AUTONOMY:%s]%s' "$color" "$(printf '%s' "$level" | tr '[:lower:]' '[:upper:]')" "$C_RESET"
+}
+
+autonomy_level() {
+  local level
+  level=$(read_flag "$1")
+  case "$level" in
+    off|lite|full|ultra) printf '%s' "$level" ;;
+  esac
+}
+
 peer_name() {
   [ -n "$1" ] || return 0
   local files
@@ -195,6 +217,7 @@ main() {
   add_part "$(ponytail_badge)"
   add_part "$(flow_badge "$session")"
   add_part "$(advise_badge "$session")"
+  add_part "$(autonomy_badge "$session")"
   add_part "$(agent_part "$agent" "$session" "$(peer_name "$session")")"
 
   join_parts
