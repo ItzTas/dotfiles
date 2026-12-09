@@ -2,8 +2,10 @@
 
 set -euo pipefail
 
+# shellcheck source=../lib/ssudo-common.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../lib/ssudo-common.sh"
+
 readonly default_ttl=900
-readonly max_attempts=3
 
 usage() {
     cat <<-EOF
@@ -59,11 +61,6 @@ usage() {
 	EOF
 }
 
-die() {
-    printf '%s: %s\n' "${0##*/}" "$1" >&2
-    exit "${2:-1}"
-}
-
 # The password lives in the kernel user keyring: memory only, never written to
 # disk or swapped, scoped to this uid, and self-expiring through keyctl timeout.
 
@@ -116,62 +113,11 @@ parse_ttl() {
     printf '%d' "$seconds"
 }
 
-ask_password() {
-    local prompt=$1 helper password
-
-    for helper in "${SUDO_ASKPASS:-}" "${SSH_ASKPASS:-}"; do
-        if [[ -n $helper && -x $helper ]]; then
-            "$helper" "$prompt"
-            return
-        fi
-    done
-
-    if command -v zenity >/dev/null 2>&1; then
-        zenity --password --title="$prompt" 2>/dev/null
-        return
-    fi
-
-    if command -v rofi >/dev/null 2>&1; then
-        rofi -dmenu -password -lines 0 -p "$prompt" </dev/null
-        return
-    fi
-
-    read -rsp "$prompt: " password
-    printf '\n' >&2
-    printf '%s\n' "$password"
-}
-
-shell_quote() {
-    printf "'%s'" "${1//\'/\'\\\'\'}"
-}
-
-# Replaces values that look like secrets with <redacted>, line by line and
-# unbuffered so long-running commands still stream. GNU sed (the I flag).
-redact() {
-    local names='passw(or)?d|passphrase|_pass|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|privkey|ed25519priv|app[_-]?key|license[_-]?key|encryption[_-]?key|signing[_-]?key|master[_-]?key|credential'
-    sed -u -E \
-        -e '/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/-----END [A-Z ]*PRIVATE KEY-----/c\<redacted private key>' \
-        -e "s/([A-Za-z0-9_.-]*($names)[A-Za-z0-9_.-]*[\"']?[[:space:]]*[:=][[:space:]]*[\"']?)[^\"'[:space:],}]+/\\1<redacted>/Ig" \
-        -e 's#(://[^:/@[:space:]]+:)[^@[:space:]]+@#\1<redacted>@#g' \
-        -e 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/<redacted>/g' \
-        -e 's/(Bearer[[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1<redacted>/Ig' \
-        -e 's/\b(AKIA|ASIA)[0-9A-Z]{16}\b/<redacted>/g'
-}
-
 # `sudo -k -S -- true` costs one round trip (cheap over the shared ControlMaster)
 # and tells a rejected password apart from a failing COMMAND, which a single
 # combined run cannot: both exit 1.
-password_rejected() {
-    local output=$1
-    [[ $output == *"incorrect password"* ||
-        $output == *"Sorry, try again"* ||
-        $output == *"no password was provided"* ||
-        $output == *"password is required"* ||
-        $output == *"authentication failure"* ]]
-}
-
 validate_password() {
-    local host=$1 password=$2 output status=0
+    local password=$1 output status=0
 
     output=$(printf '%s\n' "$password" |
         ssh "${ssh_opts[@]}" "$host" "sudo -k -S -p '' -- true" 2>&1 >/dev/null) || status=$?
@@ -181,6 +127,15 @@ validate_password() {
 
     printf '%s\n' "$output" >&2
     die "cannot reach sudo on $host" "$status"
+}
+
+# A cached password that sudo now rejects (it was changed) is dropped, so the
+# prompt that follows caches the new one.
+cached_password_valid() {
+    password=$(cache_get "$host") && [[ -n $password ]] || return 1
+    validate_password "$password" && return 0
+    cache_clear "$host"
+    return 1
 }
 
 host=
@@ -245,11 +200,7 @@ fi
 
 [[ $# -gt 0 ]] || die "no command given; see ${0##*/} --help" 2
 
-# The unfiltered output is only for a person at a terminal. A pipe or a file
-# (an agent capturing the output, a log) never gets it, even when asked.
-if ((raw)) && [[ ! -t 1 ]]; then
-    die "--raw only works when the output goes to a terminal" 2
-fi
+require_terminal_for_raw "$raw"
 
 # The multiplexing master is started detached, with its own stdio, because a
 # master spawned by ControlMaster=auto inherits this script's descriptors and
@@ -265,64 +216,21 @@ if [[ -n ${XDG_RUNTIME_DIR:-} && -d ${XDG_RUNTIME_DIR:-} ]]; then
     ssh_opts+=(-o ControlMaster=no -o "ControlPath=$control_path")
 fi
 
-# -k makes sudo ignore cached credentials, so it always consumes the password
-# line on stdin and that line never leaks into what COMMAND reads.
 if ((shell_mode)); then
     remote_command="sudo -k -S -p '' -- bash -c $(shell_quote "$*")"
 else
     remote_command="sudo -k -S -p '' -- $*"
 fi
 
-password=""
-for ((attempt = 1; attempt <= max_attempts; attempt++)); do
-    if ((attempt == 1)) && password=$(cache_get "$host") && [[ -n $password ]]; then
-        if validate_password "$host" "$password"; then
-            cache_refresh "$host"
-            break
-        fi
-        cache_clear "$host"
-    fi
+if cached_password_valid; then
+    cache_refresh "$host"
+else
+    authenticate "sudo password for $host" "$host" validate_password
+    cache_put "$host" "$password"
+fi
 
-    password=$(ask_password "sudo password for $host") ||
-        die "password prompt failed or was cancelled"
-    [[ -n $password ]] || die "cancelled"
-
-    if validate_password "$host" "$password"; then
-        cache_put "$host" "$password"
-        break
-    fi
-
-    printf '%s: wrong password for %s (attempt %d/%d)\n' \
-        "${0##*/}" "$host" "$attempt" "$max_attempts" >&2
-    password=""
-done
-
-[[ -n $password ]] || die "authentication failed on $host"
-
-output_filter() {
-    if ((raw)); then
-        cat
-        return
-    fi
-    redact
-}
-
-feed_stdin() {
-    printf '%s\n' "$password"
-    [[ -t 0 ]] || cat
-}
-
-# stderr gets its own filter on fd 4, opened here and not inside the pipeline
-# so its pid stays in this shell: after closing fd 4 the script waits for it,
-# and its last lines are printed before the script exits.
-exec 4> >(output_filter >&2)
-stderr_filter=$!
-
+status=0
 # SC2029: $remote_command is built here on purpose; it must expand client side.
 # shellcheck disable=SC2029
-feed_stdin | ssh "${ssh_opts[@]}" "$host" "$remote_command" 2>&4 | output_filter
-status=${PIPESTATUS[1]}
-exec 4>&-
-wait "$stderr_filter" 2>/dev/null || true
-
+run_with_password "$raw" ssh "${ssh_opts[@]}" "$host" "$remote_command" || status=$?
 exit "$status"

@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# shellcheck source=../lib/ssudo-common.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../lib/ssudo-common.sh"
+
+usage() {
+    cat <<-EOF
+		Usage: ${0##*/} [-s] [-r] COMMAND...
+
+		Runs COMMAND under sudo on this computer, for callers without a TTY such as an
+		AI agent. The password is typed into a graphical prompt that shows the command
+		about to run, and goes to sudo through its stdin. It is never cached: not on
+		disk, not in the keyring, and sudo's own cached credentials are ignored, so
+		every run asks for it.
+
+		  -s, --shell   run COMMAND as a shell command line (bash -c), so \`;\`, \`|\`,
+		                \`&&\`, redirections and loops stay under sudo
+		  -r, --raw     show the output as is, without hiding secrets; only accepted
+		                when the output goes to a terminal
+		  -h, --help    show this help
+
+		Options go before COMMAND: the first word that is not one of them starts
+		COMMAND, and \`--\` ends the options. Without -s the words of COMMAND go to sudo
+		as they are, with no shell in between.
+
+		The prompt is \$SUDO_ASKPASS or \$SSH_ASKPASS when either is set, otherwise
+		zenity or rofi, otherwise a hidden prompt in the terminal. A wrong password is
+		re-prompted up to $max_attempts times, and each one counts toward the account
+		lockout of pam_faillock, which also locks the desktop login.
+
+		stdin is forwarded to COMMAND when it is not a terminal, so pipes work:
+		\`printf '%s\\n' 'nameserver 1.1.1.1' | ${0##*/} tee -a /etc/resolv.conf\`.
+
+		COMMAND's output (stdout and stderr) goes through the same filter as ssudo's,
+		which replaces values that look like secrets with <redacted>. -r turns it off
+		only for a terminal: a pipe or a file always gets the filtered version.
+	EOF
+}
+
+# A rejected password exits 1, and so does a failing COMMAND: checking it first
+# with `true` is what tells the two apart. Called through authenticate.
+# shellcheck disable=SC2329
+validate_password() {
+    local output status=0
+
+    output=$(printf '%s\n' "$1" | sudo -k -S -p '' -- true 2>&1 >/dev/null) || status=$?
+
+    ((status == 0)) && return 0
+    password_rejected "$output" && return 1
+
+    printf '%s\n' "$output" >&2
+    die "cannot run sudo" "$status"
+}
+
+shell_mode=0
+raw=0
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    -s | --shell)
+        shell_mode=1
+        shift
+        ;;
+    -r | --raw)
+        raw=1
+        shift
+        ;;
+    --)
+        shift
+        break
+        ;;
+    -*)
+        die "unknown option '$1'; see ${0##*/} --help" 2
+        ;;
+    *)
+        break
+        ;;
+    esac
+done
+
+[[ $# -gt 0 ]] || die "no command given; see ${0##*/} --help" 2
+require_terminal_for_raw "$raw"
+
+command_line="$*"
+if ((${#command_line} > 120)); then
+    command_line="${command_line:0:117}..."
+fi
+authenticate "sudo on THIS computer: $command_line" "this computer" validate_password
+
+status=0
+if ((shell_mode)); then
+    run_with_password "$raw" sudo -k -S -p '' -- bash -c "$*" || status=$?
+else
+    run_with_password "$raw" sudo -k -S -p '' -- "$@" || status=$?
+fi
+exit "$status"
