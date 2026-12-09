@@ -148,10 +148,10 @@
     "analysis-check@my-plugins": false,
     "poka-yoke@poka-yoke": true,
     "42crunch-api-security-testing@claude-plugins-official": false,
-    "transferegov@transferegov": true,
-    "sei@sei": true,
-    "autonomy@autonomy": true,
-    "testability@testability": true
+    "sei@itztas": true,
+    "transferegov@itztas": true,
+    "autonomy@itztas": true,
+    "testability@itztas": true
   },
   "extraKnownMarketplaces": {
     "humanizer": {
@@ -202,28 +202,10 @@
         "repo": "rainmanjam/poka-yoke"
       }
     },
-    "transferegov": {
+    "itztas": {
       "source": {
         "source": "github",
-        "repo": "ItzTas/transferegov-skills"
-      }
-    },
-    "sei": {
-      "source": {
-        "source": "github",
-        "repo": "ItzTas/sei-skills"
-      }
-    },
-    "autonomy": {
-      "source": {
-        "source": "github",
-        "repo": "ItzTas/autonomy-skills"
-      }
-    },
-    "testability": {
-      "source": {
-        "source": "github",
-        "repo": "ItzTas/testability-skills"
+        "repo": "ItzTas/claude-marketplace"
       }
     }
   },
