@@ -221,7 +221,7 @@
     }
   },
   "outputStyle": "ADHD",
-  "effortLevel": "medium",
+  "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5": {
       "effortLevel": "high"
