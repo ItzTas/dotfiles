@@ -149,7 +149,8 @@
     "poka-yoke@poka-yoke": true,
     "42crunch-api-security-testing@claude-plugins-official": false,
     "transferegov@transferegov": true,
-    "sei@sei": true
+    "sei@sei": true,
+    "autonomy@autonomy": true
   },
   "extraKnownMarketplaces": {
     "humanizer": {
@@ -211,10 +212,16 @@
         "source": "github",
         "repo": "ItzTas/sei-skills"
       }
+    },
+    "autonomy": {
+      "source": {
+        "source": "github",
+        "repo": "ItzTas/autonomy-skills"
+      }
     }
   },
   "outputStyle": "ADHD",
-  "effortLevel": "high",
+  "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-5": {
       "effortLevel": "high"
@@ -223,7 +230,7 @@
       "effortLevel": "low"
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "low"
