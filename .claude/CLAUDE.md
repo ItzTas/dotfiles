@@ -92,6 +92,11 @@
 
 - **Before adding any third-party library to a project or recommending one to me, first load
   `~/.claude/rules/libraries.md`** (rule file) and follow it.
+- **Prefer a mature library over hand-written code, and suggest one by default.** Before writing
+  generic infrastructure by hand (parsers, form/input validation, HTTP clients, caching, queues,
+  retries, date/currency formatting, file conversion, CSV/spreadsheet handling, and the like),
+  look for a library that already solves it, run the `libraries.md` check on it, and suggest it
+  to me with a one-line trade-off. Write it by hand only if I decline or no live option exists.
 
 ## Figma
 
