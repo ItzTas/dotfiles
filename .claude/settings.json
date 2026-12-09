@@ -150,7 +150,8 @@
     "42crunch-api-security-testing@claude-plugins-official": false,
     "transferegov@transferegov": true,
     "sei@sei": true,
-    "autonomy@autonomy": true
+    "autonomy@autonomy": true,
+    "testability@testability": true
   },
   "extraKnownMarketplaces": {
     "humanizer": {
@@ -217,6 +218,12 @@
       "source": {
         "source": "github",
         "repo": "ItzTas/autonomy-skills"
+      }
+    },
+    "testability": {
+      "source": {
+        "source": "github",
+        "repo": "ItzTas/testability-skills"
       }
     }
   },
