@@ -149,7 +149,7 @@ advise_badge() {
 
 autonomy_badge() {
   [ -n "$1" ] || return 0
-  jq -e '.enabledPlugins["autonomy@autonomy"] == true' "$CONFIG_DIR/settings.json" >/dev/null 2>&1 || return 0
+  jq -e '[.enabledPlugins // {} | to_entries[] | select(.key | startswith("autonomy@")) | .value] | any' "$CONFIG_DIR/settings.json" >/dev/null 2>&1 || return 0
   local level color=$C_AUTONOMY
   level=$(autonomy_level "$CONFIG_DIR/autonomy/sessions/$1")
   [ -n "$level" ] || level=$(autonomy_level "$CONFIG_DIR/autonomy/global")
