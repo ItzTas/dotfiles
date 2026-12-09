@@ -7,7 +7,7 @@ readonly max_attempts=3
 
 usage() {
     cat <<-EOF
-		Usage: ${0##*/} [-s] [-n] [-r] HOST COMMAND...
+		Usage: ${0##*/} [-s] [-n] [-r] [-t TTL] HOST COMMAND...
 		       ${0##*/} --forget HOST
 
 		Runs COMMAND under sudo on a remote host over SSH. The password is typed into a
@@ -21,7 +21,11 @@ usage() {
 		                   redirections and loops stay under sudo instead of splitting
 		                   the sudo invocation
 		  -n, --no-cache   neither read nor write the cached password (only matters
-		                   with SSUDO_CACHE=1)
+		                   with SSUDO_CACHE=1 or -t)
+		  -t, --ttl TTL    cache the password for TTL and turn caching on for this
+		                   run, even without SSUDO_CACHE=1. TTL is seconds, or a
+		                   number with s, m or h: 90, 15m, 2h. A password already
+		                   cached gets its expiry reset to TTL
 		  -r, --raw        show the output as is, without hiding secrets; only
 		                   accepted when the output goes to a terminal
 		      --forget     drop the cached password for HOST and exit
@@ -38,7 +42,8 @@ usage() {
 
 		The password is not cached by default, so every run prompts for it. Set
 		SSUDO_CACHE=1 to cache it in the kernel's user keyring for \$SSUDO_CACHE_TTL
-		seconds, default $default_ttl. Any process running as this uid can read the
+		seconds, default $default_ttl, or for the TTL given with -t, which also turns
+		caching on by itself. Any process running as this uid can read the
 		cached password, so leave it off unless the convenience is worth that.
 
 		stdin is forwarded to COMMAND when it is not a terminal, so pipes into the
@@ -63,7 +68,8 @@ die() {
 # disk or swapped, scoped to this uid, and self-expiring through keyctl timeout.
 
 cache_enabled() {
-    [[ ${SSUDO_CACHE:-0} == 1 && $use_cache == 1 ]] && command -v keyctl >/dev/null 2>&1
+    [[ ${SSUDO_CACHE:-0} == 1 || -n $ttl ]] || return 1
+    [[ $use_cache == 1 ]] && command -v keyctl >/dev/null 2>&1
 }
 
 cache_id() {
@@ -89,7 +95,25 @@ cache_put() {
     cache_enabled || return 0
     cache_clear "$1"
     id=$(printf '%s' "$2" | keyctl padd user "ssudo:$1" @u 2>/dev/null) || return 0
-    keyctl timeout "$id" "${SSUDO_CACHE_TTL:-$default_ttl}" >/dev/null 2>&1 || true
+    keyctl timeout "$id" "${ttl:-${SSUDO_CACHE_TTL:-$default_ttl}}" >/dev/null 2>&1 || true
+}
+
+# Only an explicit -t moves the expiry of a password already cached; a plain
+# run leaves the countdown it was given alone.
+cache_refresh() {
+    local id
+    [[ -n $ttl ]] && cache_enabled || return 0
+    id=$(cache_id "$1") || return 0
+    keyctl timeout "$id" "$ttl" >/dev/null 2>&1 || true
+}
+
+# Turns 90, 90s, 15m or 2h into seconds; anything else is rejected.
+parse_ttl() {
+    local -A unit_seconds=([s]=1 [m]=60 [h]=3600)
+    [[ $1 =~ ^([0-9]+)([smh]?)$ ]] || die "invalid TTL '$1': use seconds or a number with s, m or h" 2
+    local seconds=$((10#${BASH_REMATCH[1]} * ${unit_seconds[${BASH_REMATCH[2]:-s}]}))
+    ((seconds > 0)) || die "TTL must be greater than zero" 2
+    printf '%d' "$seconds"
 }
 
 ask_password() {
@@ -164,6 +188,7 @@ shell_mode=0
 use_cache=1
 forget=0
 raw=0
+ttl=
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -181,6 +206,15 @@ while [[ $# -gt 0 ]]; do
         ;;
     --forget)
         forget=1
+        shift
+        ;;
+    -t | --ttl)
+        [[ $# -ge 2 ]] || die "$1 needs a value; see ${0##*/} --help" 2
+        ttl=$(parse_ttl "$2")
+        shift 2
+        ;;
+    --ttl=*)
+        ttl=$(parse_ttl "${1#--ttl=}")
         shift
         ;;
     -r | --raw)
@@ -242,7 +276,10 @@ fi
 password=""
 for ((attempt = 1; attempt <= max_attempts; attempt++)); do
     if ((attempt == 1)) && password=$(cache_get "$host") && [[ -n $password ]]; then
-        validate_password "$host" "$password" && break
+        if validate_password "$host" "$password"; then
+            cache_refresh "$host"
+            break
+        fi
         cache_clear "$host"
     fi
 
