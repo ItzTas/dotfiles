@@ -62,8 +62,9 @@
   keys or "filled/empty"), never the values.
 - **Move secrets without displaying them:** read them into a variable or pipe and send them
   straight to where they go (a 600 file on the server, the keyring), printing only their length.
-- **`ssudo` redacts secret-looking values in its output by default.** Never try to get around it
-  (its `--raw` only works on a terminal, by design). If you need a value, ask me.
+- **`ssudo` (sudo on a remote host) and `lsudo` (sudo on this machine) redact secret-looking
+  values in their output by default.** Never try to get around it (their `--raw` only works on a
+  terminal, by design). If you need a value, ask me.
 
 ## Code Style
 
