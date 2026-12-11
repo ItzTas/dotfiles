@@ -90,6 +90,15 @@
         ]
       },
       {
+        "matcher": "mcp__memos__memo_create_memo",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I ~/.claude/hooks/memos-space.py"
+          }
+        ]
+      },
+      {
         "matcher": "mcp__.*__sei_enviar_processo",
         "hooks": [
           {
