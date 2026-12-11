@@ -6,6 +6,9 @@
     "allow": [
       "DesignSync"
     ],
+    "deny": [
+      "Bash(sudo:*)"
+    ],
     "ask": [
       "mcp__signoz-seconv-vps__signoz_delete_alert",
       "mcp__signoz-seconv-vps__signoz_delete_dashboard",
@@ -54,6 +57,16 @@
             "type": "command",
             "command": "~/.claude/hooks/pause-guard.sh",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/sudo-guard.sh",
+            "timeout": 5
           }
         ]
       },
@@ -223,7 +236,7 @@
       "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
-      "effortLevel": "low"
+      "effortLevel": "medium"
     },
     "claude-fable-5-2": {
       "effortLevel": "medium"

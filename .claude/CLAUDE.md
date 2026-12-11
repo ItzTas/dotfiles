@@ -48,6 +48,25 @@
   text that states facts for someone else, load `~/.claude/rules/analysis.md`** (rule file) and
   follow it. `/analysis` runs the full flow with an independent `fact-checker` agent.
 
+## Look it up before saying you don't know
+
+- **Never tell me "I don't know X, please check" about something you can find yourself.** If it's
+  on this machine (a script in `~/.local/bin`, a config, a `--help`, a man page, a repo file),
+  search for it and read it first (`which`, `--help`, `grep`, `Read`). Ask me only for what
+  you can't reach: a decision, a password, something on a machine you have no access to.
+- **Never write a guess into a rule, doc or command and flag it for me to verify.** Verify it
+  yourself, or leave it out.
+
+## sudo
+
+- **Never run plain `sudo`** (there's no TTY for the password). For root use my wrappers, which
+  open a graphical password prompt and redact secrets in the output:
+  - **this machine:** `lsudo [-s] COMMAND...`, with options before COMMAND;
+  - **remote host:** `ssudo [-s] HOST COMMAND...`, with HOST as given to `ssh`.
+- **Use `-s` whenever the command has `;`, `|`, `&&`, redirections or loops.** Without it, only
+  the first command runs as root. Example: `lsudo -s 'cat /etc/foo | grep bar > /root/out'`.
+- Not sure about a flag? Run `lsudo --help` / `ssudo --help`.
+
 ## Shell commands
 
 - **Whenever I explicitly ask you to run a shell command, first load `~/.claude/rules/command-history.md`** (rule file) and follow it.
@@ -62,8 +81,8 @@
   keys or "filled/empty"), never the values.
 - **Move secrets without displaying them:** read them into a variable or pipe and send them
   straight to where they go (a 600 file on the server, the keyring), printing only their length.
-- **`ssudo` (sudo on a remote host) and `lsudo` (sudo on this machine) redact secret-looking
-  values in their output by default.** Never try to get around it (their `--raw` only works on a
+- **`ssudo` and `lsudo` (see "sudo" above) redact secret-looking values in their output by
+  default.** Never try to get around it (their `--raw` only works on a
   terminal, by design). If you need a value, ask me.
 
 ## Code Style
