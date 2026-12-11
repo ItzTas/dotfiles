@@ -13,8 +13,7 @@
       "mcp__signoz-seconv-vps__signoz_delete_alert",
       "mcp__signoz-seconv-vps__signoz_delete_dashboard",
       "mcp__signoz-seconv-vps__signoz_delete_view",
-      "mcp__signoz-seconv-vps__signoz_delete_notification_channel",
-      "Bash(lsudo:*)"
+      "mcp__signoz-seconv-vps__signoz_delete_notification_channel"
     ],
     "defaultMode": "auto"
   },
@@ -242,7 +241,7 @@
       "effortLevel": "low"
     },
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "medium"
