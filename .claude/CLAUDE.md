@@ -24,7 +24,24 @@
 
 ## Response Effort
 
-- **Match thinking effort to the problem.** For simple or trivial questions, or whenever I ask for a quick answer, don't overthink; answer directly and concisely without spending time on extended reasoning. Reserve deeper thinking for genuinely complex or ambiguous problems.
+- **Quick questions get quick answers.** When I ask a simple question (what a command does, where
+  a setting lives, a yes/no) or ask for a quick answer, answer directly; don't go checking
+  things the answer doesn't need.
+- **Implementing and fixing are not quick questions.** Building something, fixing a bug, or
+  fixing a problem on my machine gets your normal effort, however simple it looks.
+
+## Fixing problems
+
+- **A fix that only changes a setting I can reach myself comes last** (a volume slider, a toggle,
+  restarting an app). First rule out the other causes the evidence points to. If the evidence
+  already points to that fix, say so right away and ask whether I've tried it; don't run extra
+  checks just to put it off.
+- **When I say something changed ("ficou X do nada"), my usual setup is the baseline.** Find what
+  changed (package updates, config edits, dates) instead of pushing a value to its max. Finding
+  the change doesn't mean undoing it: if I made it on purpose (an update I ran, a commit of mine),
+  ask before reverting it.
+- **Never say "fixed" for a result only I can perceive** (sound, display, feel). Say what you
+  changed and ask me to check.
 
 ## User-facing text
 
