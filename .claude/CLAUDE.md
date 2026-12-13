@@ -74,6 +74,24 @@
 - **Never write a guess into a rule, doc or command and flag it for me to verify.** Verify it
   yourself, or leave it out.
 
+## GUI windows (tests, screenshots, previews)
+
+- **NEVER open a window on the workspace I'm on.** No game runs, browsers, Godot, Electron, image
+  viewers, `xdg-open`, nothing, whether it's to take a screenshot, run a test or "just check". I may be
+  working or watching something, and a window popping up interrupts me.
+- **Temporary windows** (a screenshot, a test run, anything that opens and closes on its own): go
+  headless first (`godot --headless`, `xvfb-run`, `QT_QPA_PLATFORM=offscreen`, etc.). If it really
+  needs a real window (e.g. it only renders with a GPU/compositor), run it with
+  **`run-hidden <command> [args...]`** (`~/.local/bin/run-hidden`): it opens the command on
+  workspace 21 (out of reach of my keybinds, on purpose) without switching to it, waits, prints the
+  output and returns the exit code (`RUN_HIDDEN_TIMEOUT` sets the limit in seconds, default 300).
+- **Windows I may use or review** (e.g. the Playwright MCP filling in a form): keep them visible,
+  don't force headless. The Playwright MCP runs headed on purpose; never add `--headless` to it.
+  My Hyprland config (`rules.open_on_free_workspace` in `~/.config/hypr/lua/rules.lua`) moves Playwright's browser, without
+  following it, to the first workspace from 3 up that has no windows and isn't the active one
+  (if my active workspace has no other windows, the browser stays there).
+- **Never run `hyprctl dispatch workspace`/`focuswindow`** or anything else that moves my focus.
+
 ## sudo
 
 - **Never run plain `sudo`** (there's no TTY for the password). For root use my wrappers, which

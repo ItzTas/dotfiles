@@ -1,3 +1,4 @@
+local file = require("lib.file")
 local rules = require("lib.rules")
 
 local any, icase, literal = rules.any, rules.icase, rules.literal
@@ -350,6 +351,19 @@ rule({
     },
     workspace = 6,
 })
+
+---@param window HL.Window
+---@return boolean
+local function is_playwright(window)
+    local cmdline = file.read("/proc/" .. window.pid .. "/cmdline")
+    if not cmdline then
+        return false
+    end
+    return cmdline:find("--remote-debugging-pipe", 1, true) ~= nil
+        or cmdline:find("ms-playwright", 1, true) ~= nil
+end
+
+rules.open_on_free_workspace(is_playwright, 3, 20)
 
 rule({
     name = "empty-xwayland",

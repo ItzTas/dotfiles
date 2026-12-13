@@ -64,4 +64,43 @@ function M.enable_after_open(window_rule, class, timeout)
     end)
 end
 
+---@param first integer
+---@param last integer
+---@return integer|nil
+local function first_free_workspace(first, last)
+    local by_id = {}
+    for _, workspace in ipairs(hl.get_workspaces()) do
+        if workspace.id then
+            by_id[workspace.id] = workspace
+        end
+    end
+    for id = first, last do
+        local workspace = by_id[id]
+        if not workspace or (workspace.windows == 0 and not workspace.active) then
+            return id
+        end
+    end
+    return nil
+end
+
+---@param matches fun(window: HL.Window): boolean
+---@param first integer
+---@param last integer
+function M.open_on_free_workspace(matches, first, last)
+    hl.on("window.open", function(window)
+        if not window or not matches(window) then
+            return
+        end
+        local current = window.workspace
+        if current and current.active and current.windows <= 1 then
+            return
+        end
+        local target = first_free_workspace(first, last)
+        if not target then
+            return
+        end
+        hl.dispatch(hl.dsp.window.move({ window = window, workspace = target, follow = false }))
+    end)
+end
+
 return M
