@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs a GUI command on Hyprland workspace 21 without switching to it (the owner doesn't use that
+# workspace), waits for it to exit, prints its output and returns its exit code.
+# Usage: run-hidden <command> [args...]
+# Example: run-hidden godot --path . -- --screenshot=/tmp/out.png
+# RUN_HIDDEN_TIMEOUT sets the limit in seconds (default 300).
+set -u
+if [ $# -eq 0 ]; then
+	echo "usage: run-hidden <command> [args...]" >&2
+	exit 2
+fi
+limit="${RUN_HIDDEN_TIMEOUT:-300}"
+dir="$(mktemp -d "${TMPDIR:-/tmp}/run-hidden.XXXXXX")"
+trap 'rm -rf "$dir"' EXIT
+runner="$dir/run.sh"
+{
+	echo '#!/usr/bin/env bash'
+	printf 'cd %q || exit 1\n' "$PWD"
+	printf 'export PATH=%q\n' "$PATH"
+	printf 'timeout %q' "$limit"
+	printf ' %q' "$@"
+	printf ' >%q 2>&1\n' "$dir/out.log"
+	printf 'echo $? >%q\n' "$dir/exit"
+} >"$runner"
+chmod +x "$runner"
+hyprctl eval "hl.exec_cmd('$runner', { workspace = '21 silent' })" >/dev/null
+deadline=$((SECONDS + limit + 10))
+while [ ! -s "$dir/exit" ] && [ "$SECONDS" -lt "$deadline" ]; do
+	sleep 0.1
+done
+cat "$dir/out.log" 2>/dev/null
+if [ ! -s "$dir/exit" ]; then
+	echo "run-hidden: command did not finish on workspace 21" >&2
+	exit 1
+fi
+exit "$(cat "$dir/exit")"
