@@ -18,6 +18,14 @@
 - **Whenever you're about to write an entity name for the first time, load
   `~/.claude/commands/entities.md`** (the `entities` command/skill) and follow it.
 
+## Language of what you write
+
+- **The chat language is not the project's language.** I talk to you in Portuguese; commits,
+  comments, docs and UI strings follow the project's own convention, which is often English.
+- **Before writing text that lands in a file or goes to an outside service** (commit, PR/MR,
+  issue, code comment, identifier, log/error message, UI string, doc, changelog), **load
+  `~/.claude/rules/language.md`** (rule file) and follow it.
+
 ## Cross-project work
 
 - **When I ask you to work in a different repository/project than the one you're currently in, first load `~/.claude/rules/cross-project.md`** (rule file) and follow it.
