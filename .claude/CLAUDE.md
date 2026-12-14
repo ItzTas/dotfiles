@@ -1,12 +1,5 @@
 # Instructions
 
-## Parallel sessions
-
-- **I run multiple Claude Code sessions in parallel.** Keep in mind that other sessions may be
-  working at the same time: files, branches, and git state can change on disk mid-session, and you
-  are not the only writer. Re-check state (e.g. `git status`, re-read files) before acting on stale
-  assumptions, and don't treat unexpected changes as errors or revert work you didn't do.
-
 ## Entity / company names
 
 - **NEVER infer the name of the entity/company that owns a project, anywhere.** Not in a `LICENSE`,
@@ -127,6 +120,17 @@
 - **`ssudo` and `lsudo` (see "sudo" above) redact secret-looking values in their output by
   default.** Never try to get around it (their `--raw` only works on a
   terminal, by design). If you need a value, ask me.
+
+## Existing code that gets in the way
+
+- **Don't build on top of code that fights the task.** If the existing implementation is odd or
+  unconventional and makes the change much harder (workarounds just to fit it in, logic
+  duplicated around it, layers piling up), stop and tell me before going further: what's wrong
+  with the current code, what a rewrite would look like, and the trade-off (size, risk, test
+  coverage).
+- **Propose, don't rewrite on your own.** Wait for my OK before rewriting.
+- **Also stop midway.** If you notice this after you've already started building on top, say so
+  then; don't keep going just because you already started.
 
 ## Code Style
 
