@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# @use open_path copy_text
+# @use open_path copy_text copy_file
 
 open_on() {
 	local app="$1"
@@ -23,7 +23,7 @@ open_on() {
 		open_path "$path"
 		;;
 	"copy")
-		setsid -f "$HOME/.local/bin/wl-copy-file" "$path"
+		copy_file "$app" "$icon" "$path"
 		;;
 	"copy_text")
 		copy_text "$app" "$icon" "$path"
