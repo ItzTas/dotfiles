@@ -300,6 +300,7 @@ image/x-xfig=org.gnome.gthumb.desktop;
 image/x-xwindowdump=org.gnome.gthumb.desktop;
 image/x.sf3=org.gnome.gthumb.desktop;
 image/x.sf3-vector=org.gnome.gthumb.desktop;
+x-scheme-handler/keymapp=keymapp-handler.desktop
 
 [Added Associations]
 x-scheme-handler/http=zen.desktop;firefox.desktop;
