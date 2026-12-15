@@ -62,6 +62,12 @@ Shell logic is kept in real `.sh` files so it gets editor support, `shellcheck` 
 - The loader always sets `ICON_DIR`, `REPLACE_ID` and `FILE_MANAGER` (from `lua/const/`), plus any `vars` passed for that run. `args` arrive as `$1`, `$2`, …
 - Lib files have no shebang and start with `# shellcheck shell=bash`; runnable scripts start with `#!/usr/bin/env bash`. Run `shellcheck -x` and `shfmt -d` on any script you touch.
 
+## Compiled helpers (`tools/`)
+
+Helpers that need more than a shell script live in `tools/<name>/` as small Rust crates, installed with `cargo install --path tools/<name> --root ~/.local`. Hyprland's `PATH` doesn't include `~/.local/bin`, so scripts call them by absolute path (`"$HOME/.local/bin/<name>"`).
+
+- `wl-copy-file <path>` copies a file offering both its bytes (MIME autodetected) and its absolute path as text, so terminals paste the path and browsers paste the image. Used by the "copy" action in `scripts/lib/open_on.sh`.
+
 ## Modifier convention (`lua/const/mods.lua`)
 
 `alt` is the primary mod, `super` the secondary. `meh` = `ALT+SHIFT+CTRL`, `hyper` = `ALT+SUPER+SHIFT+CTRL`. Workspaces 1–10 are on `alt`, 11–20 on `super` (the loops in `lua/binds/keymaps.lua`).

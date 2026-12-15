@@ -10,7 +10,6 @@ open_on() {
 	local ocr="$6"
 
 	local actions=(
-		--action="copy_path,copy path"
 		--action="default,open"
 		--action="copy,copy"
 	)
@@ -23,13 +22,8 @@ open_on() {
 	"default" | "open")
 		open_path "$path"
 		;;
-	"copy_path")
-		wl-copy "$path"
-		;;
 	"copy")
-		local mime
-		mime=$(file -b --mime-type "$path")
-		wl-copy --type "$mime" <"$path"
+		setsid -f "$HOME/.local/bin/wl-copy-file" "$path"
 		;;
 	"copy_text")
 		copy_text "$app" "$icon" "$path"
