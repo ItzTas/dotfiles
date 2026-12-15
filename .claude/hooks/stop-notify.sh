@@ -2,6 +2,7 @@
 # Stop hook: transient desktop notification when Claude finishes a turn and goes idle,
 # naming the session (its /rename title, else the auto title), an excerpt of the last prompt,
 # the project and the tmux window. Inside tmux, clicking it jumps to the session's pane.
+# Sessions running under /tmp/claude-* (test and probe runs) are skipped.
 
 # Prints {title, prompt} from the transcript as JSON ({} when unreadable).
 transcript_meta() {
@@ -38,9 +39,11 @@ notify_and_focus_on_click() {
 }
 
 main() {
-	local input project meta title prompt where body args
+	local input cwd project meta title prompt where body args
 	input=$(cat)
-	project=$(jq -r '.cwd // empty' <<<"$input" | xargs -r basename)
+	cwd=$(jq -r '.cwd // empty' <<<"$input")
+	[[ $cwd == /tmp/claude-* ]] && return
+	project=$(basename "${cwd:-?}")
 	meta=$(transcript_meta "$(jq -r '.transcript_path // empty' <<<"$input")")
 	title=$(jq -r '.title // empty' <<<"$meta")
 	prompt=$(jq -r '.prompt // empty' <<<"$meta")
