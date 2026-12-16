@@ -1,0 +1,78 @@
+# Claude Code sessions: every Claude Code session running on this machine.
+# A headless service reads ~/.claude/sessions/*.json (one file per live session),
+# pulls a preview of each session's last message from its transcript, and tracks
+# which finished sessions you have not looked at yet. The bar widget counts the
+# sessions that need you; the panel lists them, and clicking one runs a command
+# of your choosing (by default, jump to its tmux pane).
+
+id = "ItzTas/claude-sessions"
+name = "Claude Code Sessions"
+version = "0.1.0"
+# 56: notification buttons. Also uses ui.ring (55), rotation (52) and
+# height = "content" panels (42).
+plugin_api = 56
+author = "ItzTas"
+dependencies = ["jq", "tac", "tmux"]
+tags = ["bar", "development", "panel", "service"]
+icon = "asterisk"
+description = "See the Claude Code sessions running on this machine, which ones are working or waiting for you, and jump to one with a click."
+
+[[setting]]
+key = "click_command"
+type = "string"
+label_key = "settings.click_command.label"
+description_key = "settings.click_command.description"
+# Switching the client to a pane id also selects that pane's window and the pane.
+default = "tmux switch-client -t {tmux_pane}"
+
+[[setting]]
+key = "close_on_click"
+type = "bool"
+label_key = "settings.close_on_click.label"
+default = true
+
+[[setting]]
+key = "auto_read_visible"
+type = "bool"
+label_key = "settings.auto_read_visible.label"
+description_key = "settings.auto_read_visible.description"
+default = true
+
+[[setting]]
+key = "notify"
+type = "bool"
+label_key = "settings.notify.label"
+description_key = "settings.notify.description"
+default = false
+
+[[service]]
+id = "sessions"
+entry = "service.luau"
+
+[[widget]]
+id = "bar"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  default = "asterisk"
+
+  [[widget.setting]]
+  key = "hide_when_empty"
+  type = "bool"
+  label_key = "settings.hide_when_empty.label"
+  description_key = "settings.hide_when_empty.description"
+  default = false
+
+# Open with the bar widget, or: noctalia msg panel-toggle ItzTas/claude-sessions:panel
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 420
+height = "content"
+max_height = 640
+placement = "attached"
+position = "auto"
+open_near_click = true
