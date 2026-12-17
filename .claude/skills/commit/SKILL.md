@@ -1,7 +1,7 @@
 ---
 name: commit
-description: "Commit everything as atomic Conventional Commits; flags: wip/quick/fast, fastest, detailed, verbose, push, pr, merge, force"
-argument-hint: "[wip|quick|fast|fastest|quickest] [detailed|verbose] [push] [pr] [merge] [force]"
+description: "Commit everything as atomic Conventional Commits; flags: wip/quick/fast, fastest, detailed, verbose, push, pr [target-branch], merge, force"
+argument-hint: "[wip|quick|fast|fastest|quickest] [detailed|verbose] [push] [pr [target-branch]] [merge] [force]"
 allowed-tools: Bash(git*), Bash(gh*), Bash(glab*), Bash(yadm*), Read, Glob, Bash(~/.claude/skills/commit/scripts/*), Bash(~/.claude/skills/pr/scripts/*), Bash(~/.claude/scripts/forge-checks.sh*)
 ---
 
@@ -15,7 +15,7 @@ This command takes zero or more **flags** as arguments: `$ARGUMENTS`
 Flags may appear in **any order** and **more than one** may be given
 (e.g. `/commit wip push`, `/commit fast pr`, `/commit quick push pr`, `/commit fastest`,
 `/commit detailed`, `/commit detailed push`, `/commit verbose`, `/commit verbose pr`,
-`/commit pr merge`, `/commit pr force`).
+`/commit pr merge`, `/commit pr force`, `/commit fastest push pr dev merge`).
 
 Separately, I may include **other requests** in the same message, either before or after the
 `/commit` invocation (e.g. "do this, that and the other `/commit`" or "`/commit` do this, that
@@ -59,6 +59,9 @@ and the other"). Those are **not** flags; they are work to do first.
   Asking for `verbose` is me wanting the full record, not a summary.
 - **`push`**: after committing, `git push` the current branch (use `-u` if it has no upstream).
 - **`pr`**: after committing (and pushing), open a PR/MR. Implies `push`.
+- **A branch name** (`/commit pr dev`, `/commit push pr dev merge`) is the **target branch** of the
+  PR/MR, the branch it's opened **against**. It's a valid argument, not an extra request: use it
+  without asking me to confirm.
 - **`merge`** is only meaningful **together with `pr`**: after opening the PR/MR, **wait for its
   checks to go fully green and then merge it**. "Fully green" means every required check has
   completed successfully, with no failures, no cancelled runs, and nothing still pending. If any
@@ -95,13 +98,15 @@ every one it can.
 ```
 ~/.claude/skills/commit/scripts/flags.sh '<arg>' …      (my arguments, each single-quoted)
 → {"speed": verbose|fastest|fast|detailed|normal, "message": verbose|detailed|normal,
-   "push", "pr", "merge", "force", "unknown_tokens": [...]}
+   "push", "pr", "merge", "force", "target", "target_candidates": [...], "unknown_tokens": [...]}
 ```
 
 It applies every spelling and precedence rule above: `fastest` beats `fast`, `verbose` beats
 `detailed`, a message flag wins over a fast mode for the message (`speed` keeps the fast split,
 except that `verbose` overrides it), and `force` ⇒ `merge` ⇒ `pr` ⇒ `push`. Follow its output.
-`unknown_tokens` are ignored (they were likely extra requests handled in step 0).
+Run it from the project's directory, since it checks which branches exist to find `target`.
+`unknown_tokens` are ignored (they were likely extra requests handled in step 0), except when
+`target` is null and one of them may be the target branch (step 4).
 
 ### 2. Inspect and commit
 - Check the state with `git status` and `git diff` (staged and unstaged). With `speed: fastest`
@@ -143,13 +148,18 @@ except that `verbose` overrides it), and `force` ⇒ `merge` ⇒ `pr` ⇒ `push`
 
 ### 4. Open the PR/MR (if `pr`)
 Follow the same procedure as my `/pr` skill (`~/.claude/skills/pr/SKILL.md`), starting from its
-context script with the current branch as source and no target:
-`~/.claude/skills/pr/scripts/context.sh` (output: remotes, open PRs/MRs, an already-open one from
+context script with the current branch as source and `target` from step 1, if there is one:
+`~/.claude/skills/pr/scripts/context.sh [target]` (output: remotes, open PRs/MRs, an already-open one from
 this branch, templates).
 - Create a PR on GitHub and/or an MR on GitLab, per the remotes found (**only GitHub**, **only
   GitLab**, or **both**). If one is already open from this branch, reuse it instead.
-- **Target branch:** no target is passed as a flag, so **ask me** which branch to open the PR/MR
-  against before creating it. Do not assume `main`/`master` on your own.
+- **Target branch:** use `target` from step 1 and don't ask. If it's null:
+  - My message still names the target in prose ("open the PR against dev", "pr para dev") → use it.
+  - A leftover token looks like a branch name → check `git ls-remote --heads <remote> <token>` (it may
+    just not be fetched yet) and use it if it exists; otherwise tell me it doesn't and ask.
+  - `target_candidates` has several → ask me which one.
+  - No branch was named → **ask me** which one before creating the PR/MR. Do not assume
+    `main`/`master` on your own.
 - Use the listed template as the base if found; otherwise write a concise body summarizing what
   changed and why.
 - Create with `gh pr create --base <target> --head <current-branch>` and/or
