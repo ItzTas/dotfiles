@@ -115,8 +115,9 @@ It polls until nothing is queued or running (default timeout 30 min), so run it 
   excerpt of the failure) and stop.
 - **`blocked`** (merge conflicts, missing approvals, changes requested, branch protection, draft…)
   → don't try to force it. Tell me what's blocking (`blockers`) and stop.
-- **`pending`** at timeout → tell me it's still running and stop; **`none`** (no checks ever
-  reported) is not green either: tell me and ask before merging.
+- **`pending`** at timeout → tell me it's still running and stop.
+- **`none`** (no checks reported, even after the script's grace period) → the repo has no CI for this
+  PR/MR: merge it the same way as `green`.
 - If both a GitHub PR and a GitLab MR exist, apply the same rule to each.
 
 When done, show a summary: source branch, target branch, what was committed, and the link(s) to the

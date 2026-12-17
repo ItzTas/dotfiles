@@ -99,7 +99,7 @@ _install_pacman_packages() {
         # "opensnitch"
 
         # AI
-        "claude"
+        "claude-bin"
         "omniroute-bin"
 
         # GTK

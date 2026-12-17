@@ -177,8 +177,9 @@ Without `force`, run it **with `--wait`** (Bash `run_in_background`, or a 10-min
   failure) and stop.
 - **`blocked`** (merge conflicts, missing approvals, branch protection) → don't try to force it.
   Tell me what's blocking and stop.
-- **`pending`** at timeout → tell me and stop; **`none`** (no checks ever reported) is not green
-  either: tell me and ask before merging.
+- **`pending`** at timeout → tell me and stop.
+- **`none`** (no checks reported, even after the script's grace period) → the repo has no CI for this
+  PR/MR: merge it the same way as `green`.
 - If both a GitHub PR and a GitLab MR were created, apply the same rule to each.
 
 ### 6. Summary
