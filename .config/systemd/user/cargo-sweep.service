@@ -1,6 +1,6 @@
 [Unit]
-Description=Sweep stale Rust build artifacts in ~/Workspace
+Description=Delete Rust build directories (cargo target dirs) under ~ and /var/tmp
 
 [Service]
 Type=oneshot
-ExecStart=%h/.cargo/bin/cargo sweep --recursive --maxsize 10GB %h/Workspace
+ExecStart=%h/Scripts/rust-target-sweep.sh
