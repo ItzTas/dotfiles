@@ -23,9 +23,9 @@ cat >&2 <<EOF
 Blocked: $path would be a new loose file directly in the user's home. Put it where it belongs
 (see "Where new files go" in ~/.claude/CLAUDE.md):
   - throwaway (snapshots, logs, test output, one-off helpers): the session scratchpad
-  - script the user will run again: ~/Scripts/
+  - script, small tool or setup the user will run again: ~/Scripts/ (several files: ~/Scripts/<name>/)
   - note, plan, draft, report: ~/Docs/
-  - multi-file setup or new project: ~/Projects/<name>/
+  - new code project: ~/Workspace/github.com/ItzTas/personal-projects/<name>/
   - file downloaded for the user to keep: ~/Downloads/
 For a Playwright filename, use an absolute path in its output dir: $HOME/.cache/playwright-mcp/<name>.
 EOF

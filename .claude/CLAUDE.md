@@ -84,9 +84,9 @@
   | What | Where |
   |------|-------|
   | Throwaway: snapshots, logs, test output, intermediate data, helpers used only this session | the session scratchpad |
-  | A script or small tool I'll run again | `~/Scripts/` (several files: `~/Scripts/<name>/`) |
+  | A script, small tool or setup I'll run again | `~/Scripts/` (several files: `~/Scripts/<name>/`) |
   | A note, plan, draft or report for me | `~/Docs/` |
-  | A multi-file setup or a new project | `~/Projects/<name>/` |
+  | A new code project | `~/Workspace/github.com/ItzTas/personal-projects/<name>/` |
   | A clone of a GitHub repo | `~/Workspace/github.com/<owner>/<repo>` |
   | A file downloaded for me to keep | `~/Downloads/` |
 
