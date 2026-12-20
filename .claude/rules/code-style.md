@@ -14,6 +14,7 @@ the general rules here. Don't read rule files for types you're not touching.
 |-----------|-------------------|
 | Go (`.go`) | `~/.claude/rules/code-style/go.md` |
 | Python (`.py`, `.pyi`) | `~/.claude/rules/code-style/python.md` |
+| SQL (`.sql`, or SQL inside another language's files) | `~/.claude/rules/code-style/sql.md` |
 
 If a change touches several of these types, read each matching file. If a file type isn't listed
 here, only the general rules below apply.
