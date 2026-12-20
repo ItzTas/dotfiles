@@ -75,6 +75,33 @@
 - **Never write a guess into a rule, doc or command and flag it for me to verify.** Verify it
   yourself, or leave it out.
 
+## Where new files go
+
+- **Never create files or folders directly in my home (`~`).** When a session starts in `~`, that
+  is just where I opened the terminal, not a workspace. Loose files there pile up and make a mess.
+- **Pick the destination by what the file is:**
+
+  | What | Where |
+  |------|-------|
+  | Throwaway: snapshots, logs, test output, intermediate data, helpers used only this session | the session scratchpad |
+  | A script or small tool I'll run again | `~/Scripts/` (several files: `~/Scripts/<name>/`) |
+  | A note, plan, draft or report for me | `~/Docs/` |
+  | A multi-file setup or a new project | `~/Projects/<name>/` |
+  | A clone of a GitHub repo | `~/Workspace/github.com/<owner>/<repo>` |
+  | A file downloaded for me to keep | `~/Downloads/` |
+
+  If none fits, ask me. Tell me the full path of whatever you created.
+- **This covers Bash too** (`> ~/x`, `curl -o`, `git clone` from `~`, a script's output), and
+  tools that save to the current directory. Playwright MCP runs with
+  `--output-dir /home/talinux/.cache/playwright-mcp`, where unnamed output goes on its own. For an
+  explicit `filename`, pass an absolute path in that folder
+  (`/home/talinux/.cache/playwright-mcp/<name>`): a relative name lands in the cwd (`~`), and
+  Playwright rejects paths outside its output dir and the workspace, scratchpad included.
+- **Not covered:** editing a file that already exists in `~`, and dotfiles the task is about
+  (`~/.zshrc`, `~/.gitconfig`).
+- `~/.claude/hooks/home-guard.sh` enforces this for Write, NotebookEdit and Playwright; Bash is
+  only covered by this rule.
+
 ## GUI windows (tests, screenshots, previews)
 
 - **NEVER open a window on the workspace I'm on.** No game runs, browsers, Godot, Electron, image

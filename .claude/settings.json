@@ -70,6 +70,16 @@
         ]
       },
       {
+        "matcher": "Write|NotebookEdit|mcp__playwright__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/home-guard.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "Edit|MultiEdit|Write|NotebookEdit|Update|ApplyPatch|DesignSync|Bash|mcp__.*",
         "hooks": [
           {

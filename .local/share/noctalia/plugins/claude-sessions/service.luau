@@ -5,12 +5,13 @@
 -- session and rewrites it on every status change), drops files whose process is
 -- gone, fetches a one-line preview of each session's latest assistant message
 -- from its transcript, and tracks "unread" sessions: ones that finished a turn
--- (busy -> idle/waiting) since you last looked at them.
+-- (busy -> idle/waiting) since you last looked at them. A session that goes
+-- back to work stops being unread.
 --
 -- State published:
 --   sessions  array, newest first, of { id, pid, name, cwd, project, status,
 --             updatedAt, tmux, preview, unread }; status is "busy" | "idle" |
---             "waiting"
+--             "waiting" ("shell", a running shell command, is reported as busy)
 --   counts    { total, busy, idle, attention } where attention = waiting or
 --             unread; always set after sessions
 -- State consumed:
@@ -23,6 +24,7 @@ local SESSIONS_DIR = noctalia.expandPath("~/.claude/sessions")
 local PROJECTS_DIR = noctalia.expandPath("~/.claude/projects")
 local TICK_MS = 1000
 local VISIBILITY_CHECK_MS = 2000
+local LIVENESS_CHECK_MS = 5000
 local PREVIEW_MIN_INTERVAL_MS = 2000
 local PREVIEW_TIMEOUT_MS = 5000
 local PREVIEW_MAX_CHARS = 240
@@ -34,7 +36,7 @@ local PREVIEW_SCRIPT =
   [[tac -- "$1" | jq -Rrn 'first(inputs | fromjson? | select(.type == "assistant") | [.message.content[]? | if .type == "text" then .text elif (.type == "tool_use" and .name == "AskUserQuestion") then (.input.questions[0].question // empty) else empty end | select(length > 0)] | last // empty)']]
 
 local records = {} -- sessionId -> record (last good read)
-local fileToId = {} -- session file name -> sessionId
+local fileCache = {} -- session file name -> { raw, record, alive, aliveCheckedAt }
 local previews = {} -- sessionId -> { mtime, text, fetching, fetchedAt }
 local unread = {} -- sessionId -> true
 local firstScanDone = false
@@ -125,6 +127,9 @@ local function parseSession(raw)
     return nil
   end
   local cwd = type(data.cwd) == "string" and data.cwd or ""
+  -- Claude Code reports "shell" while a shell command runs: still working.
+  local statusAliases = { shell = "busy" }
+  local status = type(data.status) == "string" and data.status or "idle"
   return {
     id = data.sessionId,
     pid = data.pid,
@@ -132,7 +137,7 @@ local function parseSession(raw)
     name = type(data.name) == "string" and data.name ~= "" and data.name or basename(cwd),
     cwd = cwd,
     project = basename(cwd),
-    status = type(data.status) == "string" and data.status or "idle",
+    status = statusAliases[status] or status,
     updatedAt = tonumber(data.updatedAt) or tonumber(data.startedAt) or 0,
     tmux = type(data.tmux) == "string" and data.tmux or "",
   }
@@ -150,24 +155,29 @@ end
 local publish
 
 local function refreshPreview(record)
-  local path = transcriptPath(record.cwd, record.id)
-  local info = noctalia.fileInfo(path)
-  if info == nil then
-    return
-  end
   local cached = previews[record.id] or { mtime = -1, text = "", fetching = false, fetchedAt = 0, status = "" }
   previews[record.id] = cached
-  if cached.fetching or cached.mtime == info.mtime then
+  if cached.fetching then
     return
   end
   -- A working session rewrites its transcript constantly, and scanning it back
   -- with jq is the plugin's main CPU cost. So refetch only when the status
   -- changes, or while the panel is open (at most every PREVIEW_MIN_INTERVAL_MS).
+  -- These checks come before fileInfo so a quiet tick makes no file calls.
+  if cached.status == record.status and not panelOpen then
+    return
+  end
   local now = noctalia.nowMs()
   if now - cached.fetchedAt < PREVIEW_MIN_INTERVAL_MS then
     return
   end
-  if cached.status == record.status and not panelOpen then
+  local path = transcriptPath(record.cwd, record.id)
+  local info = noctalia.fileInfo(path)
+  if info == nil then
+    return
+  end
+  if cached.mtime == info.mtime then
+    cached.status = record.status -- transcript unchanged: the preview is current
     return
   end
   cached.fetching = true
@@ -206,23 +216,46 @@ local function notifyAttention(record)
   })
 end
 
+-- Decoding is the costly part of a scan and most ticks change no file, so a
+-- file is decoded only when its text changed. The pid check only catches
+-- sessions that died without removing their file, so it runs every few seconds.
+local function readSessionFile(fileName, previous, now)
+  local raw = noctalia.readFile(`{SESSIONS_DIR}/{fileName}`)
+  -- A file caught mid-rewrite fails to read or parse: keep its last good read.
+  if raw == nil then
+    return previous
+  end
+  local entry = previous
+  if entry == nil or entry.raw ~= raw then
+    local record = parseSession(raw)
+    if record == nil then
+      return previous
+    end
+    entry = { raw = raw, record = record, alive = false, aliveCheckedAt = 0 }
+  end
+  if now - entry.aliveCheckedAt >= LIVENESS_CHECK_MS then
+    entry.alive = isAlive(entry.record.pid, entry.record.procStart)
+    entry.aliveCheckedAt = now
+  end
+  return entry
+end
+
 local function readSessionFiles()
-  local names = noctalia.listDir(SESSIONS_DIR) or {}
+  local now = noctalia.nowMs()
+  local cache = {}
   local seen = {}
-  for _, fileName in ipairs(names) do
+  for _, fileName in ipairs(noctalia.listDir(SESSIONS_DIR) or {}) do
     if string.match(fileName, "%.json$") then
-      local raw = noctalia.readFile(`{SESSIONS_DIR}/{fileName}`)
-      local record = raw and parseSession(raw)
-      -- A file caught mid-rewrite fails to parse: keep its last good read.
-      if record == nil and fileToId[fileName] then
-        record = records[fileToId[fileName]]
+      local entry = readSessionFile(fileName, fileCache[fileName], now)
+      if entry then
+        cache[fileName] = entry
       end
-      if record and isAlive(record.pid, record.procStart) then
-        fileToId[fileName] = record.id
-        seen[record.id] = record
+      if entry and entry.alive then
+        seen[entry.record.id] = entry.record
       end
     end
   end
+  fileCache = cache
   return seen
 end
 
@@ -233,6 +266,11 @@ local function applyTransitions(seen)
     local finishedTurn = previous ~= nil and previous.status == "busy" and record.status ~= "busy"
     if finishedTurn and not unread[id] then
       unread[id] = true
+      unreadChanged = true
+    end
+    -- Working again means someone answered it, so the finished turn was seen.
+    if record.status == "busy" and unread[id] then
+      unread[id] = nil
       unreadChanged = true
     end
     local startedNeedingYou = firstScanDone and (previous == nil or not needsYou(previous)) and needsYou(record)
@@ -400,9 +438,10 @@ function onIpc(event, _payload)
   if event == "refresh" then
     scan()
   elseif event == "dump" then
-    noctalia.log("claude-sessions: " .. (noctalia.json.encode({
-      counts = noctalia.state.get("counts"),
-      sessions = noctalia.state.get("sessions"),
-    }) or "?"))
+    -- One line per session: the log cuts lines at 8192 bytes.
+    noctalia.log("claude-sessions: counts " .. (noctalia.json.encode(noctalia.state.get("counts")) or "?"))
+    for _, session in noctalia.state.get("sessions") or {} do
+      noctalia.log("claude-sessions: session " .. (noctalia.json.encode(session) or "?"))
+    end
   end
 end
