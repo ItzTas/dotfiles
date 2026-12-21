@@ -22,15 +22,13 @@ on("hyprland.start", function()
         -- Delay in the shell, not in hl.timer: a pending Lua timer is dropped on
         -- any config reload, which kills the launch before it happens.
         exec("sleep 40 && exec thunderbird", { workspace = "6 silent" })
+
+        -- Spotifast
+        spotify.open_play_silent()
     end
 
     -- if ram.has_above(12) then
     --     Todoist
     --     exec("sleep 5 && exec todoist", { workspace = "10 silent" })
     -- end
-
-    if ram.has_above(16) then
-        -- Spotifast
-        spotify.open_play_silent()
-    end
 end)
