@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @use open_on
+# @use open_on copy_file
 
 filename="screenshot_$(date '+%Y-%m-%d_%H-%M-%S-%3N').png"
 path="$(xdg-user-dir PICTURES)/screenshots"
@@ -10,4 +10,6 @@ mkdir -p "$path"
 grim "$fullpath"
 
 sleep 0.2
+copy_file "sys_print" "$fullpath" "$fullpath"
+
 open_on "sys_print" "$fullpath" "Screenshot saved" "Image saved in $fullpath" "$fullpath" "ocr"
