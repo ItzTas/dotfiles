@@ -4,5 +4,7 @@ enabled = [
   "noctalia/mpvpaper",
   "decksters-lab/palette-creator",
   "raycursive/github-prs",
+  "davemhammer/tailscale",
+  "ItzTas/claude-sessions",
 ]
 auto_update = "all"                                # plugins.autoUpdate

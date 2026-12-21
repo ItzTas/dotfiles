@@ -8,17 +8,17 @@ concave_edge_corners = false                       # requires margin_edge = 0
 padding            = 2                             # bar.contentPadding
 widget_spacing     = 6
 border_width       = 0.0                           # bar.showOutline = false
-shadow             = false                          # general.enableShadows
+shadow             = true                          # general.enableShadows
 auto_hide          = false                         # bar.displayMode = always_visible
 show_on_workspace_switch = true
 reserve_space      = true                          # bar.enableExclusionZoneInset
 capsule            = true                          # bar.showCapsule
 capsule_opacity    = 0.5                           # bar.capsuleOpacity
-capsule_fill       = "surface_variant"             # bar.capsuleColorKey = none → default
+capsule_fill       = "surface_container"             # bar.capsuleColorKey = none → default
 
-start  = ["launcher", "clock", "temp", "cpu", "ram", "swap", "active_window", "media", "privacy"]
+start  = ["launcher", "clock", "temp", "cpu", "ram", "swap", "active_window", "media"]
 center = ["workspaces"]
-end    = ["tray", "volume", "brightness", "network", "control-center", "notifications", "battery"]
+end    = ["tray", "claude-sessions", "status", "volume", "privacy", "brightness", "network", "github-prs", "video-wallpaper", "palette-creator", "control-center", "notifications", "battery"]
 
 [bar.default.dead_zone.actions]
 right  = "panel-toggle control-center"            # bar.rightClickAction = controlCenter

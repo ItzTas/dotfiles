@@ -46,7 +46,7 @@ hide_when_no_media = true                          # hideMode = hidden
 hide_inactive  = false
 icon_spacing   = 4
 active_color   = "primary"
-inactive_color = "outline"
+inactive_color = "outline_variant"
 
 [widget.workspaces]
 label_source             = "id"                    # labelMode = index
@@ -87,3 +87,17 @@ hide_when_no_unread = false                        # hideWhenZeroUnread
 display_mode = "glyph"                             # displayMode = icon-always
 device       = "auto"                              # deviceNativePath = __default__
 
+[widget.github-prs]
+type = "raycursive/github-prs:bar"                 # plugin:github-feed
+
+[widget.video-wallpaper]
+type = "noctalia/mpvpaper:mpvpaper"                # plugin:video-wallpaper
+
+[widget.palette-creator]
+type = "decksters-lab/palette-creator:toggle"      # plugin:color-scheme-creator
+
+[widget.status]
+type = "davemhammer/tailscale:status"
+
+[widget.claude-sessions]
+type = "ItzTas/claude-sessions:bar"

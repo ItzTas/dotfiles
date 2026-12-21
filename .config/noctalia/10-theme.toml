@@ -7,7 +7,9 @@ pure_black_dark = false
 
 [theme.templates]
 enable_builtin_templates   = true
-builtin_ids                = []                    # templates.enableUserTheming = false
+builtin_ids                = ["hyprland"]
 enable_community_templates = true
 community_ids              = []
 
+[hooks]
+colors_changed = "hyprctl reload"
