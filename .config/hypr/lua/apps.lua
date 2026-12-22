@@ -15,6 +15,9 @@ on("hyprland.start", function()
     -- Zapfast
     exec("sleep 3 && exec zapfast --start-hidden")
 
+    -- Spotifast
+    spotify.open_play_silent()
+
     if ram.has_above(8) then
         -- Email
         exec("protonmail-bridge --no-window")
@@ -22,9 +25,6 @@ on("hyprland.start", function()
         -- Delay in the shell, not in hl.timer: a pending Lua timer is dropped on
         -- any config reload, which kills the launch before it happens.
         exec("sleep 40 && exec thunderbird", { workspace = "6 silent" })
-
-        -- Spotifast
-        spotify.open_play_silent()
     end
 
     -- if ram.has_above(12) then
