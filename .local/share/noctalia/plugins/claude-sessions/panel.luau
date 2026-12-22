@@ -3,8 +3,10 @@
 -- Each row is the session title over a one-line subtitle, with a status mark on
 -- the right: a spinning arc while working, a filled dot when it needs you
 -- (waiting, or finished and unread), a hollow circle otherwise. Clicking a row
--- marks it read and runs the configured click command.
+-- marks it read and runs the configured click command. Above the list, a
+-- message box sends one prompt to every session whose status the dropdown picks.
 
+local broadcast = require("./lib/broadcast.luau")
 local jump = require("./lib/jump.luau")
 
 local SPIN_DEGREES_PER_MS = 0.36 -- one turn per second
@@ -14,6 +16,9 @@ local isOpen = false
 local hoveredId = nil
 local spinAngle = 0
 local readNonce = 0
+local broadcastTarget = 0 -- selected dropdown option, 0-based like ui.select
+local broadcastDraft = ""
+local composerGeneration = 0 -- bumped to recreate the message box empty
 
 local tr = noctalia.tr
 
@@ -157,6 +162,63 @@ local function header()
   })
 end
 
+local function composer()
+  local targets = {
+    { label = tr("broadcast.target.active"), statuses = { busy = true, idle = true } },
+    { label = tr("broadcast.target.idle"), statuses = { idle = true } },
+    { label = tr("broadcast.target.busy"), statuses = { busy = true } },
+    { label = tr("broadcast.target.all"), statuses = { busy = true, idle = true, waiting = true } },
+  }
+  local labels = {}
+  for _, target in ipairs(targets) do
+    table.insert(labels, target.label)
+  end
+
+  local function send(text)
+    if noctalia.string.trim(text) == "" then
+      return
+    end
+    broadcast.send(text, sessions, targets[broadcastTarget + 1].statuses)
+    broadcastDraft = ""
+    composerGeneration += 1
+    render()
+  end
+
+  return ui.column({ gap = 6, align = "stretch" }, {
+    ui.input({
+      key = `broadcast-{composerGeneration}`,
+      placeholder = tr("broadcast.placeholder"),
+      multiline = true,
+      submitOnEnter = true,
+      onChange = function(text)
+        broadcastDraft = text
+      end,
+      onSubmit = send,
+    }),
+    ui.row({ gap = 6, align = "center" }, {
+      ui.select({
+        options = labels,
+        selectedIndex = broadcastTarget,
+        flexGrow = 1,
+        controlSize = "sm",
+        onChange = function(index)
+          broadcastTarget = tonumber(index) or 0
+          render()
+        end,
+      }),
+      ui.button({
+        glyph = "send",
+        variant = "primary",
+        controlSize = "sm",
+        tooltip = tr("broadcast.send"),
+        onClick = function()
+          send(broadcastDraft)
+        end,
+      }),
+    }),
+  })
+end
+
 local function body()
   if #sessions == 0 then
     return ui.column({ align = "center", paddingV = 24 }, {
@@ -168,6 +230,7 @@ local function body()
     table.insert(rows, sessionRow(session))
   end
   return ui.column({ gap = 6, align = "stretch", flexGrow = 1 }, {
+    composer(),
     ui.row({ paddingH = 12 }, {
       ui.label({ text = tr("panel.section"), fontSize = 12, color = "on_surface_variant" }),
     }),
