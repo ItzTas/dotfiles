@@ -261,13 +261,16 @@
       "effortLevel": "low"
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "low"
     },
     "claude-fable-5-2": {
-      "effortLevel": "medium"
+      "effortLevel": "xhigh"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "high"
     }
   },
   "tui": "fullscreen",
