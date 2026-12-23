@@ -118,16 +118,6 @@
         ]
       },
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/local/bin/selflow claude hook tool",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "AskUserQuestion",
         "hooks": [
           {
@@ -149,17 +139,7 @@
         ]
       }
     ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/local/bin/selflow claude hook session-start",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
+    "SessionStart": [],
     "SessionEnd": [
       {
         "hooks": [
