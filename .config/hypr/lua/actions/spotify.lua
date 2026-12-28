@@ -12,7 +12,7 @@ function M.prev()
 end
 
 function M.open_play()
-    hl.exec_cmd("spotifast", { workspace = 9 })
+    hl.exec_cmd("spotifast")
     utils.defer(function()
         utils.run_cmd("playerctl -p spotifast play")
     end, 800)
