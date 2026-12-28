@@ -6,5 +6,9 @@ enabled = [
   "raycursive/github-prs",
   "davemhammer/tailscale",
   "ItzTas/claude-sessions",
+  "andrewdems/printers",
 ]
 auto_update = "all"                                # plugins.autoUpdate
+
+[plugin_settings."andrewdems/printers"]
+show_when_idle = true

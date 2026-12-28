@@ -101,3 +101,6 @@ type = "davemhammer/tailscale:status"
 
 [widget.claude-sessions]
 type = "ItzTas/claude-sessions:bar"
+
+[widget.printers]
+type = "andrewdems/printers:printer"

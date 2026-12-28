@@ -18,7 +18,7 @@ capsule_fill       = "surface_container"             # bar.capsuleColorKey = non
 
 start  = ["launcher", "clock", "temp", "cpu", "ram", "swap", "active_window", "media"]
 center = ["workspaces"]
-end    = ["tray", "claude-sessions", "status", "volume", "privacy", "brightness", "network", "github-prs", "video-wallpaper", "palette-creator", "control-center", "notifications", "battery"]
+end    = ["tray", "claude-sessions", "status", "volume", "privacy", "brightness", "network", "printers", "github-prs", "video-wallpaper", "palette-creator", "control-center", "notifications", "battery"]
 
 [bar.default.dead_zone.actions]
 right  = "panel-toggle control-center"            # bar.rightClickAction = controlCenter
